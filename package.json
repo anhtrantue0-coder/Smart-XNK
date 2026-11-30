@@ -1,8 +1,0 @@
-{
-  "name": "smartxnk-audit-pro",
-  "version": "2.0.0",
-  "description": "He thong kiem tra chung tu XNK & Tra cuu HS Code tich hop Gemini AI",
-  "dependencies": {
-    "@supabase/supabase-js": "^2.45.0"
-  }
-}
