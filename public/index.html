@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartXNK Audit Pro v2 - Kiểm Tra Chứng Từ & Tra Cứu Chính Sách XNK</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .tab-active { border-bottom: 3px solid #2563eb; color: #1d4ed8; font-weight: 600; }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="bg-slate-900 text-white px-5 py-3.5 shadow-md flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-inner">
+        <i class="fa-solid fa-shield-halved text-lg"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-lg tracking-tight">SmartXNK Audit Pro</h1>
+          <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-medium">Server AI Protected</span>
+        </div>
+        <p class="text-xs text-slate-400">Đối chiếu 6 chứng từ • Gợi ý HS Code & Giấy phép chuyên ngành (Gemini AI)</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <span id="serverBadge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 border border-slate-700 text-slate-300">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        AI Server Sẵn Sàng
+      </span>
+
+      <span id="accountLabel" class="text-xs text-slate-300 px-2">Chưa đăng nhập</span>
+      <button id="logoutButton" onclick="logoutUser()" class="hidden flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer">Đăng xuất</button>
+      <button onclick="openAdminTab()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition cursor-pointer">
+        <i class="fa-solid fa-user-shield"></i>
+        Admin Kho Dữ Liệu
+      </button>
+
+      <button onclick="loadSampleShipment()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition cursor-pointer">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        Nạp Lô Mẫu
+      </button>
+
+      <button onclick="saveCurrentShipment()" class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow transition cursor-pointer">
+        <i class="fa-solid fa-floppy-disk"></i>
+        Lưu Lô Hàng
+      </button>
+    </div>
+  </header>
+
+  <!-- AUTHENTICATION GATE -->
+  <section id="authGate" class="fixed inset-0 z-[100] bg-slate-950/95 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-7 space-y-4">
+      <div class="text-center"><div class="w-14 h-14 mx-auto rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl"><i class="fa-solid fa-shield-halved"></i></div><h2 class="font-bold text-xl mt-3">SmartXNK Audit Pro</h2><p class="text-sm text-slate-500">Đăng nhập hoặc tạo tài khoản để tiếp tục</p></div>
+      <div class="grid grid-cols-2 gap-2"><button id="authLoginTab" onclick="setAuthMode('login')" class="py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold">Đăng nhập</button><button id="authSignupTab" onclick="setAuthMode('signup')" class="py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold">Đăng ký</button></div>
+      <label class="block text-xs font-semibold text-slate-600">Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="email@company.com" class="w-full px-3 py-2.5 border rounded-xl text-sm" />
+      <label class="block text-xs font-semibold text-slate-600">Mật khẩu</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Tối thiểu 8 ký tự" class="w-full px-3 py-2.5 border rounded-xl text-sm" />
+      <button id="authSubmit" onclick="submitAuth()" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">Đăng nhập</button>
+      <p id="authMessage" class="text-xs text-slate-500 text-center">Tài khoản mới cần xác minh email trước khi đăng nhập.</p>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col lg:flex-row max-w-[1600px] w-full mx-auto p-4 gap-4">
+
+    <!-- LEFT SIDEBAR: SHARED SHIPMENTS -->
+    <aside class="w-full lg:w-72 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col shrink-0 h-fit lg:h-[calc(100vh-92px)] lg:sticky lg:top-[76px]">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+            <i class="fa-regular fa-folder-open text-blue-600"></i> Hồ sơ Lô hàng
+          </h2>
+          <p id="storageModeLabel" class="text-[11px] text-slate-400 mt-0.5">Đồng bộ hệ thống</p>
+        </div>
+        <button onclick="createNewShipment()" title="Tạo lô mới" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 flex items-center justify-center transition cursor-pointer">
+          <i class="fa-solid fa-plus text-xs"></i>
+        </button>
+      </div>
+
+      <div class="p-3 border-b border-slate-100">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-2.5"></i>
+          <input id="searchShipment" oninput="renderShipmentList()" type="text" placeholder="Tìm mã lô, mặt hàng, số INV..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+        </div>
+      </div>
+
+      <div id="shipmentList" class="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar min-h-[160px]"></div>
+    </aside>
+
+    <!-- RIGHT CONTENT -->
+    <main class="flex-1 flex flex-col gap-4 min-w-0">
+
+      <!-- SHIPMENT METADATA BAR -->
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-3">
+          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Mã Lô Hàng / File No.</label>
+          <input id="metaFileNo" type="text" value="IMP-2026-001" class="w-full px-3 py-2 text-sm font-semibold border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 bg-slate-50/50" />
+        </div>
+        <div class="md:col-span-4">
+          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Tên Lô Hàng / Mặt Hàng Chính</label>
+          <input id="metaTitle" type="text" value="Lô hàng kiểm tra mới" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Loại Hình</label>
+          <select id="metaDirection" class="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-blue-500">
+            <option value="IMPORT">Nhập khẩu</option>
+            <option value="EXPORT">Xuất khẩu</option>
+          </select>
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Form C/O Mục Tiêu</label>
+          <select id="metaTargetCO" class="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-blue-500">
+            <option value="Form D">Form D (ASEAN - ATIGA)</option>
+            <option value="Form E">Form E (Trung Quốc - ACFTA)</option>
+            <option value="Form AK">Form AK (Hàn Quốc - AKFTA)</option>
+            <option value="Form AJ">Form AJ (Nhật Bản - AJCEP)</option>
+            <option value="EUR.1">EUR.1 (Châu Âu - EVFTA)</option>
+            <option value="RCEP">Form RCEP</option>
+            <option value="Form B">Form B (Không ưu đãi)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- MAIN TABS -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="flex border-b border-slate-200 px-4 bg-slate-50/60 overflow-x-auto">
+          <button id="tabBtn1" onclick="switchTab(1)" class="tab-active px-4 py-3.5 text-sm flex items-center gap-2 whitespace-nowrap cursor-pointer">
+            <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold">1</span>
+            Tải Chứng Từ & Bóc Tách AI
+          </button>
+          <button id="tabBtn2" onclick="switchTab(2)" class="px-4 py-3.5 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+            <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-xs flex items-center justify-center font-bold">2</span>
+            Dữ Liệu 6 Chứng Từ
+          </button>
+          <button id="tabBtn3" onclick="switchTab(3)" class="px-4 py-3.5 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+            <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-xs flex items-center justify-center font-bold">3</span>
+            Kết Quả Đối Chiếu & Excel
+            <span id="badgeErrorCount" class="hidden ml-1 px-2 py-0.5 text-[11px] rounded-full bg-red-100 text-red-700 font-bold">0</span>
+          </button>
+          <button id="tabBtn4" onclick="switchTab(4)" class="px-4 py-3.5 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+            <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold"><i class="fa-solid fa-sparkles text-[10px]"></i></span>
+            Tra Cứu HS Code & Chính Sách (AI)
+          </button>
+          <button id="tabBtn5" onclick="openAdminTab()" class="px-4 py-3.5 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+            <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-700 text-xs flex items-center justify-center font-bold"><i class="fa-solid fa-lock text-[10px]"></i></span>
+            Admin Cập Nhật Nguồn
+          </button>
+        </div>
+
+        <!-- TAB 1: UPLOAD & AI OCR -->
+        <div id="tabPanel1" class="p-5 space-y-5">
+          <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-blue-950 text-white rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2.5 py-0.5 rounded-full">
+                <i class="fa-solid fa-microchip"></i> Gemini AI Server Proxy (Bảo mật API Key)
+              </span>
+              <h3 class="text-lg font-bold">Tải lên bộ 6 chứng từ XNK để AI tự động đọc & đối chiếu</h3>
+              <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
+                Người dùng chỉ cần tải file <b>PDF, JPG, PNG, WEBP</b> lên từng mục. Hệ thống tự động bóc tách dữ liệu qua server của Admin và kiểm tra chéo toàn bộ sai lệch.
+              </p>
+            </div>
+            <button onclick="runCrossCheck()" class="shrink-0 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-lg flex items-center gap-2 transition cursor-pointer">
+              <i class="fa-solid fa-bolt"></i>
+              Chạy Đối Chiếu Ngay
+            </button>
+          </div>
+          <div id="uploadGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- TAB 2: DETAILED FORMS -->
+        <div id="tabPanel2" class="hidden p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-100 px-4 py-3 rounded-xl">
+            <p class="text-xs text-blue-800">
+              <i class="fa-solid fa-circle-info mr-1"></i>
+              Kiểm tra hoặc chỉnh sửa trực tiếp các trường thông tin trước khi chạy đối chiếu hoặc bấm gợi ý HS Code cho mặt hàng.
+            </p>
+            <div class="flex gap-2">
+              <button onclick="prefillHsLookupFromDocs()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Gợi ý HS & Chính sách từ INV
+              </button>
+              <button onclick="runCrossCheck()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-magnifying-glass-chart"></i> Đối chiếu dữ liệu
+              </button>
+            </div>
+          </div>
+          <div id="formsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- TAB 3: AUDIT REPORT -->
+        <div id="tabPanel3" class="hidden p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div id="auditSummaryCards" class="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1"></div>
+            <button onclick="exportAuditExcel()" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow flex items-center gap-2 transition cursor-pointer">
+              <i class="fa-solid fa-file-excel text-base"></i>
+              Xuất Báo Cáo Excel (.xlsx)
+            </button>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <h4 class="font-bold text-sm text-slate-800">Chi tiết kết quả kiểm tra chéo & điều kiện chuyên ngành</h4>
+              <span id="auditTimestamp" class="text-xs text-slate-400"></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-600 uppercase text-[11px] border-b border-slate-200">
+                    <th class="p-3 w-28">Mức độ</th>
+                    <th class="p-3 w-40">Nhóm kiểm tra</th>
+                    <th class="p-3 w-44">Chứng từ</th>
+                    <th class="p-3">Mô tả sai lệch & Giá trị đối chiếu</th>
+                    <th class="p-3 w-64">Khuyến nghị xử lý</th>
+                  </tr>
+                </thead>
+                <tbody id="auditTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: HS CODE & SPECIALIZED POLICY LOOKUP (AI + ADMIN DB) -->
+        <div id="tabPanel4" class="hidden p-5 space-y-5">
+          <div class="bg-gradient-to-r from-indigo-950 via-slate-900 to-blue-950 text-white rounded-2xl p-5 space-y-4">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 px-2.5 py-0.5 rounded-full">
+                <i class="fa-solid fa-robot"></i> Gemini AI + Kho Chính Sách Nội Bộ Của Admin
+              </span>
+              <h3 class="text-lg font-bold mt-1.5">Gợi ý Mã HS Code & Giấy tờ chuyên ngành khi Xuất/Nhập khẩu</h3>
+              <p class="text-xs text-slate-300 mt-1">
+                Hệ thống đối chiếu trước với <b>Kho dữ liệu chuẩn do Admin cập nhật</b>, sau đó dùng <b>Gemini AI</b> phân tích chi tiết bộ giấy tờ cần chuẩn bị (HC, PYTO, ATTP, Công bố, C/O...).
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-6">
+                <input id="hsQueryInput" type="text" placeholder="Nhập tên hàng, thành phần, công dụng hoặc mã HS (VD: Cà phê hạt rang Robusta gói 500g)..." class="w-full px-4 py-2.5 text-sm text-slate-900 bg-white rounded-xl focus:outline-none" />
+              </div>
+              <div class="md:col-span-2">
+                <select id="hsQueryDir" class="w-full px-3 py-2.5 text-sm text-slate-900 bg-white rounded-xl focus:outline-none">
+                  <option value="IMPORT">Nhập khẩu</option>
+                  <option value="EXPORT">Xuất khẩu</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <select id="hsQueryCO" class="w-full px-3 py-2.5 text-sm text-slate-900 bg-white rounded-xl focus:outline-none">
+                  <option value="Form D">Form D</option>
+                  <option value="Form E">Form E</option>
+                  <option value="Form AK">Form AK</option>
+                  <option value="EUR.1">EUR.1</option>
+                  <option value="RCEP">Form RCEP</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <button id="btnLookupHS" onclick="runHsPolicyLookup()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm shadow flex items-center justify-center gap-2 transition cursor-pointer">
+                  <i class="fa-solid fa-magnifying-glass"></i> Tra AI
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI RESULT BOX -->
+          <div id="hsAiResultBox" class="hidden border border-indigo-200 bg-indigo-50/40 rounded-2xl p-5 space-y-4"></div>
+
+          <!-- ADMIN KNOWLEDGE BASE TABLE (PUBLIC READ) -->
+          <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-database text-blue-600"></i>
+                Danh mục HS Code & Chính sách chuẩn trên hệ thống (<span id="policyCountLabel">0</span> mục)
+              </h4>
+              <input id="filterPolicyInput" oninput="renderPublicPolicyTable()" type="text" placeholder="Lọc nhanh theo mã HS hoặc tên hàng..." class="px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-blue-500 w-64" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-600 uppercase text-[11px] border-b border-slate-200">
+                    <th class="p-3 w-32">Mã HS</th>
+                    <th class="p-3 w-52">Tên / Mô tả hàng</th>
+                    <th class="p-3 w-24">Chiều XNK</th>
+                    <th class="p-3">Giấy tờ chuyên ngành bắt buộc</th>
+                    <th class="p-3 w-48">C/O & Thuế tham chiếu</th>
+                    <th class="p-3 w-56">Lưu ý kiểm tra</th>
+                  </tr>
+                </thead>
+                <tbody id="publicPolicyBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: ADMIN PANEL -->
+        <div id="tabPanel5" class="hidden p-5 space-y-5">
+          <!-- ADMIN ROLE GATE -->
+          <div id="adminLockBox" class="max-w-md mx-auto my-6 border border-slate-200 rounded-2xl p-6 bg-slate-50 text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-xl"><i class="fa-solid fa-user-shield"></i></div>
+            <h3 class="font-bold text-base text-slate-800">Khu vực dành riêng cho Admin</h3>
+            <p class="text-xs text-slate-500">Bạn cần đăng nhập bằng tài khoản có quyền Admin để quản lý kho HS và chính sách.</p>
+          </div>
+
+          <!-- ADMIN WORKSPACE (UNLOCKED) -->
+          <div id="adminWorkspace" class="hidden space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 px-4 py-3 rounded-xl">
+              <div class="text-xs text-amber-900">
+                <i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>
+                Đang đăng nhập quyền <b>Chủ Server (Admin)</b>. Mọi cập nhật tại đây sẽ áp dụng ngay cho tất cả người dùng khi tra cứu.
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="downloadPolicyExcelTemplate()" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs font-semibold hover:bg-amber-100 cursor-pointer">
+                  <i class="fa-solid fa-download mr-1"></i> Tải file Excel mẫu
+                </button>
+                <label class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                  <i class="fa-solid fa-file-import mr-1"></i> Nhập hàng loạt từ Excel
+                  <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportPolicyExcel(event)" />
+                </label>
+                <button onclick="logoutAdmin()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold cursor-pointer">
+                  Khóa Admin
+                </button>
+              </div>
+            </div>
+
+            <!-- USER MANAGEMENT -->
+            <div class="border border-slate-200 rounded-2xl p-4 bg-white space-y-3">
+              <div class="flex items-center justify-between gap-2"><h4 class="font-bold text-sm">Quản lý tài khoản</h4><button onclick="loadAdminUsers()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold">Tải danh sách</button></div>
+              <p class="text-xs text-slate-500">Tài khoản mới mặc định là User. Admin có thể cấp hoặc thu hồi quyền quản trị.</p>
+              <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left bg-slate-50"><th class="p-2">Email</th><th class="p-2">Xác minh</th><th class="p-2">Quyền</th><th class="p-2">Thao tác</th></tr></thead><tbody id="adminUsersBody"><tr><td colspan="4" class="p-3 text-slate-400">Nhấn Tải danh sách để xem tài khoản.</td></tr></tbody></table></div>
+            </div>
+
+            <!-- ADD SINGLE POLICY FORM -->
+            <div class="border border-slate-200 rounded-2xl p-4 bg-white space-y-3">
+              <h4 class="font-bold text-sm text-slate-800">Thêm mới Quy tắc HS Code & Giấy tờ chuyên ngành</h4>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-2">
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mã HS *</label>
+                  <input id="admHsCode" type="text" placeholder="0901.21.12" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+                </div>
+                <div class="md:col-span-3">
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tên / Mô tả mặt hàng *</label>
+                  <input id="admProdName" type="text" placeholder="Cà phê hạt rang Robusta" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Chiều XNK</label>
+                  <select id="admDirection" class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white">
+                    <option value="BOTH">Cả Xuất & Nhập</option>
+                    <option value="IMPORT">Nhập khẩu</option>
+                    <option value="EXPORT">Xuất khẩu</option>
+                  </select>
+                </div>
+                <div class="md:col-span-5">
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Giấy tờ chuyên ngành bắt buộc *</label>
+                  <input id="admDocs" type="text" placeholder="Health Certificate (HC), Tự công bố ATTP, C/O Form D..." class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+                </div>
+                <div class="md:col-span-4">
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">C/O & Thuế suất tham chiếu</label>
+                  <input id="admCoTariff" type="text" placeholder="Form D: 0%, Form E: 0%, VAT 8%" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+                </div>
+                <div class="md:col-span-6">
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Lưu ý kiểm tra / Rủi ro hồ sơ</label>
+                  <input id="admNotes" type="text" placeholder="Ngày cấp HC <= ngày On-board B/L; khớp số lô PL & HC" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+                </div>
+                <div class="md:col-span-2 flex items-end">
+                  <button onclick="addAdminPolicy()" class="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+                    <i class="fa-solid fa-plus mr-1"></i> Lưu vào Kho
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ADMIN POLICY MANAGEMENT TABLE -->
+            <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+              <div class="px-4 py-3 bg-slate-50 border-b border-slate-200">
+                <h4 class="font-bold text-sm text-slate-800">Danh sách dữ liệu đang lưu trên Server</h4>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-600 uppercase text-[11px] border-b border-slate-200">
+                      <th class="p-3 w-28">Mã HS</th>
+                      <th class="p-3 w-48">Tên mặt hàng</th>
+                      <th class="p-3 w-24">Chiều</th>
+                      <th class="p-3">Giấy tờ chuyên ngành</th>
+                      <th class="p-3 w-44">C/O & Thuế</th>
+                      <th class="p-3 w-48">Lưu ý</th>
+                      <th class="p-3 w-16 text-center">Xóa</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminPolicyBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-md px-4 py-3 rounded-xl shadow-xl text-xs font-medium text-white flex items-center gap-2.5"></div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const DOC_TYPES = [
+      { key: 'sale', code: 'SALE / PO', name: 'Sales Contract / Hợp đồng', desc: 'Hợp đồng ngoại thương, điều khoản Incoterms, trị giá, dung sai', icon: 'fa-file-signature', color: 'blue' },
+      { key: 'inv', code: 'INV', name: 'Commercial Invoice', desc: 'Hóa đơn thương mại, đơn giá, tổng tiền, mô tả hàng, mã HS', icon: 'fa-file-invoice-dollar', color: 'indigo' },
+      { key: 'pl', code: 'PL', name: 'Packing List', desc: 'Phiếu đóng gói, số kiện, Net Weight, Gross Weight, CBM, số lô', icon: 'fa-boxes-stacked', color: 'purple' },
+      { key: 'bl', code: 'B/L - AWB', name: 'Bill of Lading / Air Waybill', desc: 'Vận đơn đường biển/hàng không, POL, POD, ngày On-board, số cont/seal', icon: 'fa-ship', color: 'cyan' },
+      { key: 'co', code: 'C/O', name: 'Certificate of Origin', desc: 'Chứng nhận xuất xứ, Form D/E/AK/EUR.1, tiêu chí WO/RVC/CTH, ngày cấp', icon: 'fa-certificate', color: 'emerald' },
+      { key: 'hc', code: 'HC / GP', name: 'Health Certificate / Chuyên ngành', desc: 'Chứng nhận y tế, kiểm dịch, ATTP, ngày cấp, số lô, hạn sử dụng', icon: 'fa-shield-virus', color: 'rose' }
+    ];
+
+    const FIELD_SCHEMA = {
+      sale: [
+        { id: 'docNo', label: 'Số Hợp đồng (Contract No.)' },
+        { id: 'docDate', label: 'Ngày Hợp đồng (YYYY-MM-DD)' },
+        { id: 'shipper', label: 'Người bán (Seller/Shipper)' },
+        { id: 'consignee', label: 'Người mua (Buyer/Consignee)' },
+        { id: 'incoterms', label: 'Điều kiện Incoterms (FOB/CIF...)' },
+        { id: 'currency', label: 'Loại tiền tệ (USD/EUR...)' },
+        { id: 'totalAmount', label: 'Tổng trị giá Hợp đồng (Số)' },
+        { id: 'tolerance', label: 'Dung sai cho phép (%)' },
+        { id: 'pol', label: 'Cảng xếp hàng (POL)' },
+        { id: 'pod', label: 'Cảng dỡ hàng (POD)' }
+      ],
+      inv: [
+        { id: 'docNo', label: 'Số Invoice (INV No.)' },
+        { id: 'docDate', label: 'Ngày Invoice (YYYY-MM-DD)' },
+        { id: 'shipper', label: 'Người xuất khẩu (Shipper)' },
+        { id: 'consignee', label: 'Người nhập khẩu (Consignee)' },
+        { id: 'goodsDesc', label: 'Mô tả hàng hóa' },
+        { id: 'hsCode', label: 'Mã HS (HS Code)' },
+        { id: 'quantity', label: 'Số lượng (Quantity)' },
+        { id: 'unit', label: 'Đơn vị tính (CTNS/PCS/KGS)' },
+        { id: 'incoterms', label: 'Incoterms' },
+        { id: 'totalAmount', label: 'Tổng trị giá Invoice (Số)' }
+      ],
+      pl: [
+        { id: 'docNo', label: 'Số Packing List' },
+        { id: 'docDate', label: 'Ngày Packing List (YYYY-MM-DD)' },
+        { id: 'shipper', label: 'Shipper' },
+        { id: 'consignee', label: 'Consignee' },
+        { id: 'quantity', label: 'Tổng số kiện / đơn vị' },
+        { id: 'netWeight', label: 'Trọng lượng tịnh - Net Weight (KGS)' },
+        { id: 'grossWeight', label: 'Trọng lượng cả bì - Gross Weight (KGS)' },
+        { id: 'cbm', label: 'Thể tích (CBM)' },
+        { id: 'batchNo', label: 'Số lô sản xuất (Batch/Lot No.)' },
+        { id: 'expiryDate', label: 'Hạn sử dụng (EXP - YYYY-MM-DD)' }
+      ],
+      bl: [
+        { id: 'docNo', label: 'Số Vận đơn (B/L or AWB No.)' },
+        { id: 'onBoardDate', label: 'Ngày tàu chạy (Shipped on Board - YYYY-MM-DD)' },
+        { id: 'shipper', label: 'Shipper trên B/L' },
+        { id: 'consignee', label: 'Consignee trên B/L' },
+        { id: 'pol', label: 'Cảng xếp hàng (Port of Loading)' },
+        { id: 'pod', label: 'Cảng dỡ hàng (Port of Discharge)' },
+        { id: 'quantity', label: 'Số kiện trên B/L' },
+        { id: 'grossWeight', label: 'Gross Weight trên B/L (KGS)' },
+        { id: 'containerSeal', label: 'Số Container / Seal' }
+      ],
+      co: [
+        { id: 'docNo', label: 'Số tham chiếu C/O (Reference No.)' },
+        { id: 'formType', label: 'Loại Form C/O (Form D, E, AK, EUR.1...)' },
+        { id: 'issueDate', label: 'Ngày cấp C/O (YYYY-MM-DD)' },
+        { id: 'shipper', label: 'Exporter (Ô số 1)' },
+        { id: 'consignee', label: 'Consignee (Ô số 2)' },
+        { id: 'hsCode', label: 'Mã HS trên C/O (Ô số 7)' },
+        { id: 'originCriterion', label: 'Tiêu chí xuất xứ (WO, RVC 40%, CTH...)' },
+        { id: 'grossWeight', label: 'Trọng lượng / Số lượng (Ô số 9)' },
+        { id: 'fobValue', label: 'Trị giá FOB trên C/O (Số)' },
+        { id: 'invRef', label: 'Số & Ngày Invoice tham chiếu (Ô số 10)' },
+        { id: 'thirdParty', label: 'Hóa đơn bên thứ 3? (Yes/No)' },
+        { id: 'issuedRetroactively', label: 'Đánh dấu Cấp sau (Issued Retroactively - Yes/No)' }
+      ],
+      hc: [
+        { id: 'docNo', label: 'Số Giấy chứng nhận (HC / Permit No.)' },
+        { id: 'certType', label: 'Loại chứng nhận (Health Cert / Phyto / Vet...)' },
+        { id: 'issueDate', label: 'Ngày cấp chứng nhận (YYYY-MM-DD)' },
+        { id: 'exporter', label: 'Nhà sản xuất / Xuất khẩu' },
+        { id: 'importer', label: 'Nhà nhập khẩu' },
+        { id: 'goodsDesc', label: 'Tên hàng trên HC' },
+        { id: 'quantity', label: 'Số lượng / Trọng lượng trên HC' },
+        { id: 'batchNo', label: 'Số lô (Batch / Lot No.)' },
+        { id: 'prodDate', label: 'Ngày sản xuất (MFG - YYYY-MM-DD)' },
+        { id: 'expiryDate', label: 'Hạn sử dụng (EXP - YYYY-MM-DD)' }
+      ]
+    };
+
+    const DEFAULT_POLICIES = [
+      {
+        id: 'pol_1',
+        hs_code: '0901.21.12',
+        product_name: 'Cà phê hạt rang Robusta (đã hoặc chưa khử caffein)',
+        direction: 'EXPORT',
+        required_docs: 'Health Certificate (HC), Chứng nhận lưu hành tự do (CFS - nếu đối tác yêu cầu), C/O Form D / Form E / EUR.1',
+        co_tariff: 'Thuế XK 0%; Nhập vào ASEAN/Philippines hưởng 0% với C/O Form D',
+        notes: 'Thực phẩm đã qua chế biến rang xay dùng HC thay vì Phytosanitary; kiểm tra hạn dùng & số lô khớp PL.'
+      },
+      {
+        id: 'pol_2',
+        hs_code: '1905.31.20',
+        product_name: 'Bánh quy ngọt / Bánh quy bơ đóng gói bán lẻ',
+        direction: 'IMPORT',
+        required_docs: 'Bản tự công bố sản phẩm ATTP, Kiểm tra nhà nước về ATTP khi nhập khẩu, Health Certificate (HC), Nhãn phụ tiếng Việt',
+        co_tariff: 'Form D (ATIGA): 0%; Form E (ACFTA): 0% - 5%',
+        notes: 'Ngày cấp HC phải trước hoặc bằng ngày On-board B/L; kiểm tra thành phần sữa/trứng.'
+      },
+      {
+        id: 'pol_3',
+        hs_code: '3304.99.90',
+        product_name: 'Mỹ phẩm chăm sóc da / Trang điểm (Kem dưỡng, phấn, son)',
+        direction: 'IMPORT',
+        required_docs: 'Phiếu công bố sản phẩm mỹ phẩm (Cục Quản lý Dược - Bộ Y tế), CFS (nếu ngoài CPTPP/EVFTA), C/O ưu đãi',
+        co_tariff: 'Form AK / Form D / EUR.1: 0% - 5%',
+        notes: 'Tên sản phẩm, nhà sản xuất, dung tích trên Invoice & nhãn gốc phải trùng khớp 100% với Phiếu công bố mỹ phẩm.'
+      }
+    ];
+
+    let currentDocs = { sale: {}, inv: {}, pl: {}, bl: {}, co: {}, hc: {} };
+    let uploadedFilesInfo = {};
+    let auditResults = [];
+    let currentShipmentId = null;
+    let policiesList = [];
+    let shipmentsList = [];
+    let supabaseClient = null;
+    let currentUser = null;
+    let currentRole = null;
+    let authMode = 'login';
+    let isServerConnected = false;
+
+    async function apiFetch(url, options = {}) {
+      const sessionResult = supabaseClient ? await supabaseClient.auth.getSession() : { data: { session: null } };
+      const token = sessionResult.data?.session?.access_token;
+      const headers = { ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      return fetch(url, { ...options, headers });
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('authLoginTab').className = mode === 'login' ? 'py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold' : 'py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold';
+      document.getElementById('authSignupTab').className = mode === 'signup' ? 'py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold' : 'py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold';
+      document.getElementById('authSubmit').textContent = mode === 'signup' ? 'Tạo tài khoản' : 'Đăng nhập';
+      document.getElementById('authPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+    }
+
+    async function submitAuth() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const message = document.getElementById('authMessage');
+      if (!email || password.length < 8) { message.textContent = 'Vui lòng nhập email hợp lệ và mật khẩu tối thiểu 8 ký tự.'; return; }
+      const button = document.getElementById('authSubmit'); button.disabled = true;
+      try {
+        if (authMode === 'signup') {
+          const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } });
+          if (error) throw error;
+          message.textContent = data.session ? 'Tạo tài khoản thành công.' : 'Đã gửi email xác minh. Hãy mở email và xác nhận trước khi đăng nhập.';
+          if (data.session) await finishLogin(data.session);
+        } else {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          await finishLogin(data.session);
+        }
+      } catch (e) { message.textContent = e.message || 'Không thể xác thực tài khoản.'; }
+      finally { button.disabled = false; }
+    }
+
+    async function finishLogin(session) {
+      const res = await apiFetch('/api/data?type=me');
+      const info = await res.json();
+      if (!res.ok) { await supabaseClient.auth.signOut(); throw new Error(info.error || 'Tài khoản chưa có quyền trong hệ thống.'); }
+      currentUser = info.user; currentRole = info.role;
+      document.getElementById('authGate').classList.add('hidden');
+      document.getElementById('accountLabel').textContent = `${currentUser.email} · ${currentRole === 'admin' ? 'ADMIN' : 'USER'}`;
+      document.getElementById('logoutButton').classList.remove('hidden');
+      document.getElementById('adminLockBox').classList.toggle('hidden', currentRole === 'admin');
+      document.getElementById('adminWorkspace').classList.toggle('hidden', currentRole !== 'admin');
+      await initServerData();
+      if (currentRole === 'admin') loadAdminUsers();
+    }
+
+    async function logoutUser() {
+      if (supabaseClient) await supabaseClient.auth.signOut();
+      currentUser = null; currentRole = null; shipmentsList = [];
+      document.getElementById('accountLabel').textContent = 'Chưa đăng nhập';
+      document.getElementById('logoutButton').classList.add('hidden');
+      document.getElementById('authGate').classList.remove('hidden');
+      document.getElementById('adminWorkspace').classList.add('hidden');
+      document.getElementById('adminLockBox').classList.remove('hidden');
+      renderShipmentList();
+    }
+
+    async function bootstrapAuth() {
+      try {
+        const configRes = await fetch('/api/config');
+        const config = await configRes.json();
+        if (!configRes.ok) throw new Error(config.error || 'Chưa cấu hình Supabase Auth.');
+        if (!window.supabase?.createClient) throw new Error('Không tải được thư viện Supabase Auth.');
+        supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+        const { data } = await supabaseClient.auth.getSession();
+        if (data.session) await finishLogin(data.session);
+        else document.getElementById('authMessage').textContent = 'Đăng ký mở. Tài khoản mới cần xác minh email trước khi đăng nhập.';
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          if (!session) {
+            currentUser = null; currentRole = null; shipmentsList = [];
+            document.getElementById('accountLabel').textContent = 'Chưa đăng nhập';
+            document.getElementById('logoutButton').classList.add('hidden');
+            document.getElementById('authGate').classList.remove('hidden');
+            renderShipmentList();
+          }
+        });
+      } catch (e) {
+        document.getElementById('authMessage').textContent = e.message + ' Hãy kiểm tra biến môi trường Vercel.';
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      const colors = { success: 'bg-emerald-600', error: 'bg-rose-600', warn: 'bg-amber-600', info: 'bg-slate-800' };
+      el.className = `fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-xl shadow-xl text-xs font-medium text-white flex items-center gap-2.5 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : type === 'success' ? 'fa-circle-check' : 'fa-circle-info'}"></i><span>${msg}</span>`;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 5000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function switchTab(step) {
+      [1, 2, 3, 4, 5].forEach(i => {
+        document.getElementById(`tabPanel${i}`).classList.toggle('hidden', i !== step);
+        const btn = document.getElementById(`tabBtn${i}`);
+        if (i === step) {
+          btn.classList.add('tab-active');
+          btn.classList.remove('text-slate-500');
+        } else {
+          btn.classList.remove('tab-active');
+          btn.classList.add('text-slate-500');
+        }
+      });
+    }
+
+    function openAdminTab() {
+      switchTab(5);
+      document.getElementById('adminLockBox').classList.toggle('hidden', currentRole === 'admin');
+      document.getElementById('adminWorkspace').classList.toggle('hidden', currentRole !== 'admin');
+      if (currentRole === 'admin') renderAdminPolicyTable();
+    }
+
+    async function initServerData() {
+      try {
+        const [resPol, resShp] = await Promise.all([
+          apiFetch('/api/data?type=policies'),
+          apiFetch('/api/data?type=shipments')
+        ]);
+        if (resPol.ok) {
+          const jsonPol = await resPol.json();
+          if (jsonPol.data) {
+            isServerConnected = true;
+            policiesList = jsonPol.data.length > 0 ? jsonPol.data : DEFAULT_POLICIES;
+          } else {
+            policiesList = JSON.parse(localStorage.getItem('SMARTXNK_POLICIES') || 'null') || DEFAULT_POLICIES;
+          }
+        }
+        if (resShp.ok) {
+          const jsonShp = await resShp.json();
+          if (jsonShp.data) {
+            shipmentsList = jsonShp.data.map(s => ({
+              id: s.id, fileNo: s.file_no, title: s.title, direction: s.direction,
+              targetCO: s.target_co, docs: s.docs, auditResults: s.audit_results,
+              updatedAt: new Date(s.updated_at).toLocaleString('vi-VN')
+            }));
+          } else {
+            shipmentsList = JSON.parse(localStorage.getItem('SMARTXNK_SHIPMENTS') || '[]');
+          }
+        }
+      } catch {
+        policiesList = JSON.parse(localStorage.getItem('SMARTXNK_POLICIES') || 'null') || DEFAULT_POLICIES;
+        shipmentsList = JSON.parse(localStorage.getItem('SMARTXNK_SHIPMENTS') || '[]');
+      }
+
+      document.getElementById('storageModeLabel').textContent = isServerConnected
+        ? 'Đồng bộ Server Supabase'
+        : 'Lưu trữ cục bộ (Chưa nối DB)';
+      renderPublicPolicyTable();
+      renderAdminPolicyTable();
+      renderShipmentList();
+    }
+
+    // ================= TAB 1 & 2: UPLOAD & AI EXTRACT =================
+    function renderUploadCards() {
+      const grid = document.getElementById('uploadGrid');
+      grid.innerHTML = DOC_TYPES.map(doc => {
+        const info = uploadedFilesInfo[doc.key];
+        const hasData = Object.values(currentDocs[doc.key] || {}).some(v => v && String(v).trim() !== '');
+        return `
+          <div class="border border-slate-200 rounded-2xl p-4 bg-white hover:border-blue-300 transition flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-${doc.color}-50 text-${doc.color}-600 flex items-center justify-center shrink-0">
+                  <i class="fa-solid ${doc.icon} text-base"></i>
+                </div>
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-${doc.color}-600">${doc.code}</span>
+                  <h4 class="font-bold text-sm text-slate-800">${doc.name}</h4>
+                </div>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded-full font-medium ${hasData ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
+                ${hasData ? 'Đã có dữ liệu' : 'Chưa tải file'}
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">${doc.desc}</p>
+            <div class="pt-1">
+              <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 rounded-xl p-3 cursor-pointer transition text-center">
+                <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv" class="hidden" onchange="handleFileUpload(event, '${doc.key}')" />
+                ${info?.loading
+                  ? `<div class="flex items-center gap-2 text-blue-600 text-xs font-semibold py-1"><i class="fa-solid fa-spinner fa-spin"></i> AI Server đang bóc tách...</div>`
+                  : info?.fileName
+                    ? `<div class="text-xs font-semibold text-slate-700 truncate max-w-full"><i class="fa-solid fa-file-check text-emerald-600 mr-1"></i>${info.fileName}</div><span class="text-[11px] text-blue-600 mt-0.5">Bấm để tải lại file khác</span>`
+                    : `<i class="fa-solid fa-cloud-arrow-up text-slate-400 text-base mb-1"></i><span class="text-xs font-medium text-slate-600">Chọn file PDF / Ảnh chứng từ</span>`
+                }
+              </label>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDetailedForms() {
+      const container = document.getElementById('formsContainer');
+      container.innerHTML = DOC_TYPES.map(doc => {
+        const fields = FIELD_SCHEMA[doc.key];
+        return `
+          <div class="border border-slate-200 rounded-2xl p-4 bg-white space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid ${doc.icon} text-${doc.color}-600"></i>
+                <h4 class="font-bold text-sm text-slate-800">${doc.code} — ${doc.name}</h4>
+              </div>
+              <button onclick="clearDocData('${doc.key}')" class="text-[11px] text-slate-400 hover:text-rose-600 cursor-pointer">Xóa trắng</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${fields.map(f => `
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-0.5">${f.label}</label>
+                  <input type="text" value="${escapeHtml(currentDocs[doc.key]?.[f.id] || '')}"
+                    oninput="updateField('${doc.key}', '${f.id}', this.value)"
+                    class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 bg-slate-50/40" />
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateField(docKey, fieldId, value) {
+      if (!currentDocs[docKey]) currentDocs[docKey] = {};
+      currentDocs[docKey][fieldId] = value;
+    }
+
+    function clearDocData(docKey) {
+      currentDocs[docKey] = {};
+      delete uploadedFilesInfo[docKey];
+      renderUploadCards();
+      renderDetailedForms();
+    }
+
+    async function pdfToBase64Images(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const maxPages = Math.min(pdf.numPages, 4);
+      const images = [];
+      for (let i = 1; i <= maxPages; i++) {
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 2.0 });
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        images.push({ mimeType: 'image/jpeg', data: dataUrl.split(',')[1] });
+      }
+      return images;
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleFileUpload(event, docKey) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      uploadedFilesInfo[docKey] = { fileName: file.name, loading: true };
+      renderUploadCards();
+
+      try {
+        const parts = [];
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          const pageImages = await pdfToBase64Images(file);
+          pageImages.forEach(img => parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } }));
+        } else if (file.type.startsWith('image/')) {
+          const b64 = await fileToBase64(file);
+          parts.push({ inline_data: { mime_type: file.type, data: b64 } });
+        } else {
+          const txt = await file.text();
+          parts.push({ text: `Nội dung chứng từ:
+${txt.slice(0, 25000)}` });
+        }
+
+        const schemaFields = FIELD_SCHEMA[docKey].map(f => `"${f.id}": "${f.label}"`).join(', ');
+        const response = await apiFetch('/api/gemini', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'extract_doc',
+            payload: { docKey, schemaFields, parts }
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Lỗi kết nối AI Server');
+
+        currentDocs[docKey] = { ...currentDocs[docKey], ...result.data };
+        uploadedFilesInfo[docKey] = { fileName: file.name, loading: false };
+        renderUploadCards();
+        renderDetailedForms();
+        showToast(`AI Server đã bóc tách xong ${DOC_TYPES.find(d => d.key === docKey).code}!`, 'success');
+      } catch (err) {
+        uploadedFilesInfo[docKey] = { fileName: file.name, loading: false };
+        renderUploadCards();
+        showToast(`Lỗi đọc ${DOC_TYPES.find(d => d.key === docKey).code}: ${err.message}`, 'error');
+      }
+    }
+
+    // ================= TAB 3: CROSS-CHECK ENGINE =================
+    function parseNum(val) {
+      if (val === undefined || val === null || val === '') return null;
+      const cleaned = String(val).replace(/[^0-9.-]/g, '');
+      const n = parseFloat(cleaned);
+      return isNaN(n) ? null : n;
+    }
+
+    function normalizeStr(s) {
+      return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function runCrossCheck() {
+      const results = [];
+      const { sale, inv, pl, bl, co, hc } = currentDocs;
+      const targetCO = document.getElementById('metaTargetCO').value;
+
+      const shippers = [
+        { doc: 'SALE', val: sale.shipper }, { doc: 'INV', val: inv.shipper },
+        { doc: 'PL', val: pl.shipper }, { doc: 'B/L', val: bl.shipper }, { doc: 'C/O', val: co.shipper }
+      ].filter(x => x.val && x.val.trim() !== '');
+
+      if (shippers.length >= 2) {
+        const base = normalizeStr(shippers[0].val);
+        const mismatch = shippers.find(s => !normalizeStr(s.val).includes(base.slice(0, 10)) && !base.includes(normalizeStr(s.val).slice(0, 10)));
+        if (mismatch && normalizeStr(co.thirdParty) !== 'yes') {
+          results.push({ level: 'CRITICAL', group: 'Pháp nhân (Shipper)', docs: `${shippers[0].doc} ↔ ${mismatch.doc}`, detail: `Tên Shipper không đồng nhất: "${shippers[0].val}" vs "${mismatch.val}"`, advice: 'Kiểm tra Hóa đơn bên thứ 3 hoặc sửa lỗi đánh máy tên người xuất khẩu.' });
+        } else {
+          results.push({ level: 'OK', group: 'Pháp nhân (Shipper)', docs: shippers.map(s => s.doc).join(', '), detail: `Shipper đồng nhất (${shippers[0].val}).`, advice: 'Đạt chuẩn.' });
+        }
+      }
+
+      const qInv = parseNum(inv.quantity), qPl = parseNum(pl.quantity), qBl = parseNum(bl.quantity);
+      if (qInv !== null && qPl !== null && qInv !== qPl) {
+        results.push({ level: 'CRITICAL', group: 'Số lượng hàng', docs: 'INV ↔ PL', detail: `Lệch số lượng: Invoice (${qInv}) vs Packing List (${qPl}).`, advice: 'Yêu cầu chỉnh lại INV hoặc PL khớp chính xác.' });
+      }
+      if (qPl !== null && qBl !== null && qPl !== qBl) {
+        results.push({ level: 'CRITICAL', group: 'Số kiện vận tải', docs: 'PL ↔ B/L', detail: `Số kiện PL (${qPl}) khác Vận đơn B/L (${qBl}).`, advice: 'Đối chiếu manifest hãng tàu để tu chỉnh B/L.' });
+      }
+
+      const nwPl = parseNum(pl.netWeight), gwPl = parseNum(pl.grossWeight), gwBl = parseNum(bl.grossWeight), gwCo = parseNum(co.grossWeight);
+      if (nwPl !== null && gwPl !== null && nwPl > gwPl) {
+        results.push({ level: 'CRITICAL', group: 'Trọng lượng (NW/GW)', docs: 'PL', detail: `Vô lý: Net Weight (${nwPl} kg) > Gross Weight (${gwPl} kg).`, advice: 'Bắt buộc sửa lại Packing List.' });
+      }
+      if (gwPl !== null && gwBl !== null && Math.abs(gwPl - gwBl) > 0.5) {
+        results.push({ level: 'CRITICAL', group: 'Trọng lượng (GW)', docs: 'PL ↔ B/L', detail: `Lệch Gross Weight: PL (${gwPl} kg) vs B/L (${gwBl} kg).`, advice: 'Đồng bộ trọng lượng giữa PL và B/L.' });
+      }
+      if (gwPl !== null && gwCo !== null && Math.abs(gwPl - gwCo) > 0.5) {
+        results.push({ level: 'WARNING', group: 'Trọng lượng trên C/O', docs: 'PL ↔ C/O', detail: `Trọng lượng C/O (${gwCo} kg) khác GW PL (${gwPl} kg).`, advice: 'Kiểm tra Ô số 9 C/O khai theo NW hay GW.' });
+      }
+
+      const valSale = parseNum(sale.totalAmount), valInv = parseNum(inv.totalAmount), tol = parseNum(sale.tolerance) || 0;
+      if (valSale !== null && valInv !== null) {
+        const diffPct = Math.abs((valInv - valSale) / valSale) * 100;
+        if (diffPct > tol) {
+          results.push({ level: 'WARNING', group: 'Trị giá & Dung sai', docs: 'SALE ↔ INV', detail: `Trị giá INV (${valInv}) lệch ${diffPct.toFixed(2)}% so với Hợp đồng (${valSale}), vượt dung sai ${tol}%.`, advice: 'Bổ sung Phụ lục hợp đồng (Addendum).' });
+        }
+      }
+
+      if (inv.hsCode && co.hsCode) {
+        const hsInv6 = String(inv.hsCode).replace(/\D/g, '').slice(0, 6);
+        const hsCo6 = String(co.hsCode).replace(/\D/g, '').slice(0, 6);
+        if (hsInv6 && hsCo6 && hsInv6 !== hsCo6) {
+          results.push({ level: 'CRITICAL', group: 'Mã HS (6 số đầu)', docs: 'INV ↔ C/O', detail: `Lệch HS 6 số: INV (${inv.hsCode}) vs C/O (${co.hsCode}).`, advice: 'Rủi ro bác bỏ C/O rất cao; kiểm tra biểu thuế và xin cấp lại C/O.' });
+        }
+      }
+
+      if (co.formType && !normalizeStr(co.formType).includes(normalizeStr(targetCO).replace('form', ''))) {
+        results.push({ level: 'CRITICAL', group: 'Loại Form C/O', docs: 'C/O', detail: `Form C/O thực tế (${co.formType}) khác Form mục tiêu (${targetCO}).`, advice: 'Kiểm tra lại hiệp định FTA áp dụng.' });
+      }
+      if (bl.onBoardDate && co.issueDate) {
+        const diffDays = Math.floor((new Date(co.issueDate) - new Date(bl.onBoardDate)) / 86400000);
+        if (diffDays > 3 && normalizeStr(co.issuedRetroactively) !== 'yes') {
+          results.push({ level: 'CRITICAL', group: 'C/O Cấp sau', docs: 'B/L ↔ C/O', detail: `C/O cấp sau ngày tàu chạy ${diffDays} ngày (>3 ngày) nhưng chưa tích "Issued Retroactively".`, advice: 'Yêu cầu tổ chức cấp C/O bổ sung dấu Issued Retroactively.' });
+        }
+      }
+
+      if (bl.onBoardDate && hc.issueDate && new Date(hc.issueDate) > new Date(bl.onBoardDate)) {
+        results.push({ level: 'CRITICAL', group: 'Điều kiện chuyên ngành (HC)', docs: 'HC ↔ B/L', detail: `Ngày cấp HC (${hc.issueDate}) muộn hơn ngày On-board B/L (${bl.onBoardDate}).`, advice: 'HC phải cấp trước hoặc bằng ngày tàu chạy.' });
+      }
+      if (pl.batchNo && hc.batchNo && normalizeStr(pl.batchNo) !== normalizeStr(hc.batchNo)) {
+        results.push({ level: 'CRITICAL', group: 'Số lô sản xuất', docs: 'PL ↔ HC', detail: `Số lô PL (${pl.batchNo}) khác HC (${hc.batchNo}).`, advice: 'Kiểm tra nhãn thực tế và đồng bộ số lô PL/HC.' });
+      }
+
+      if (results.length === 0) {
+        results.push({ level: 'WARNING', group: 'Chưa đủ dữ liệu', docs: 'Hệ thống', detail: 'Chưa có đủ dữ liệu chứng từ để so sánh chéo.', advice: 'Tải file lên ở Bước 1 hoặc bấm "Nạp Lô Mẫu".' });
+      }
+
+      auditResults = results;
+      renderAuditReport();
+      switchTab(3);
+    }
+
+    function renderAuditReport() {
+      const criticalCount = auditResults.filter(r => r.level === 'CRITICAL').length;
+      const warnCount = auditResults.filter(r => r.level === 'WARNING').length;
+      const okCount = auditResults.filter(r => r.level === 'OK').length;
+
+      const badge = document.getElementById('badgeErrorCount');
+      if (criticalCount + warnCount > 0) {
+        badge.textContent = criticalCount + warnCount;
+        badge.classList.remove('hidden');
+      } else badge.classList.add('hidden');
+
+      document.getElementById('auditTimestamp').textContent = `Cập nhật: ${new Date().toLocaleString('vi-VN')}`;
+      document.getElementById('auditSummaryCards').innerHTML = `
+        <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200"><div class="text-[11px] font-semibold text-rose-600 uppercase">Lỗi nghiêm trọng</div><div class="text-2xl font-bold text-rose-700">${criticalCount}</div></div>
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[11px] font-semibold text-amber-600 uppercase">Cảnh báo</div><div class="text-2xl font-bold text-amber-700">${warnCount}</div></div>
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] font-semibold text-emerald-600 uppercase">Khớp chuẩn</div><div class="text-2xl font-bold text-emerald-700">${okCount}</div></div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-semibold text-slate-500 uppercase">Tổng mục</div><div class="text-2xl font-bold text-slate-800">${auditResults.length}</div></div>
+      `;
+
+      const levelBadge = {
+        CRITICAL: '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Lỗi nặng</span>',
+        WARNING: '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">Cảnh báo</span>',
+        OK: '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Khớp chuẩn</span>'
+      };
+
+      document.getElementById('auditTableBody').innerHTML = auditResults.map(r => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="p-3 align-top">${levelBadge[r.level]}</td>
+          <td class="p-3 align-top font-semibold text-slate-800">${escapeHtml(r.group)}</td>
+          <td class="p-3 align-top font-mono text-[11px] text-blue-700 font-semibold">${escapeHtml(r.docs)}</td>
+          <td class="p-3 align-top text-slate-700">${escapeHtml(r.detail)}</td>
+          <td class="p-3 align-top text-slate-600">${escapeHtml(r.advice)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportAuditExcel() {
+      if (!auditResults.length) runCrossCheck();
+      const fileNo = document.getElementById('metaFileNo').value || 'LO-HANG';
+      const wb = XLSX.utils.book_new();
+      const s1 = [['STT', 'Mức độ', 'Nhóm kiểm tra', 'Chứng từ', 'Chi tiết phát hiện', 'Khuyến nghị xử lý']];
+      auditResults.forEach((r, i) => s1.push([i + 1, r.level, r.group, r.docs, r.detail, r.advice]));
+      const ws1 = XLSX.utils.aoa_to_sheet(s1);
+      XLSX.utils.book_append_sheet(wb, ws1, 'Bao_Cao_Loi');
+      XLSX.writeFile(wb, `Audit_XNK_${fileNo}.xlsx`);
+    }
+
+    // ================= TAB 4: HS CODE & SPECIALIZED POLICY LOOKUP (GEMINI AI) =================
+    function prefillHsLookupFromDocs() {
+      const desc = currentDocs.inv?.goodsDesc || currentDocs.hc?.goodsDesc || document.getElementById('metaTitle').value || '';
+      const hs = currentDocs.inv?.hsCode || currentDocs.co?.hsCode || '';
+      document.getElementById('hsQueryInput').value = [hs, desc].filter(Boolean).join(' - ');
+      document.getElementById('hsQueryDir').value = document.getElementById('metaDirection').value;
+      document.getElementById('hsQueryCO').value = document.getElementById('metaTargetCO').value;
+      switchTab(4);
+      runHsPolicyLookup();
+    }
+
+    async function runHsPolicyLookup() {
+      const query = document.getElementById('hsQueryInput').value.trim();
+      if (!query) {
+        showToast('Vui lòng nhập tên hàng hóa hoặc mã HS cần tra cứu.', 'warn');
+        return;
+      }
+      const direction = document.getElementById('hsQueryDir').value;
+      const targetCO = document.getElementById('hsQueryCO').value;
+
+      const btn = document.getElementById('btnLookupHS');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tra...';
+
+      const qLower = query.toLowerCase();
+      const localMatches = policiesList.filter(p =>
+        p.hs_code.toLowerCase().includes(qLower) ||
+        p.product_name.toLowerCase().includes(qLower) ||
+        qLower.includes(p.hs_code.toLowerCase().slice(0, 6))
+      );
+
+      try {
+        const res = await apiFetch('/api/gemini', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'lookup_hs',
+            payload: { query, direction, targetCO, localMatches }
+          })
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Lỗi tra cứu AI');
+
+        const d = json.data;
+        const box = document.getElementById('hsAiResultBox');
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200 pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full ${d.source_type === 'KHO_ADMIN' ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}">
+                ${d.source_type === 'KHO_ADMIN' ? 'Khớp Kho Chuẩn Của Admin + AI' : 'Gợi ý từ Gemini AI'}
+              </span>
+              <h4 class="text-base font-bold text-slate-900 mt-1.5">Mã HS gợi ý: <span class="text-indigo-700 font-mono">${escapeHtml(d.suggested_hs)}</span> — ${escapeHtml(d.product_summary)}</h4>
+            </div>
+            <button onclick="applySuggestedHsToInvoice('${escapeHtml(d.suggested_hs)}')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+              <i class="fa-solid fa-check mr-1"></i> Áp dụng mã HS này vào Invoice
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="bg-white p-4 rounded-xl border border-indigo-100 space-y-2">
+              <div class="font-bold text-rose-700 uppercase text-[11px]"><i class="fa-solid fa-file-shield mr-1"></i> Giấy tờ & Điều kiện chuyên ngành</div>
+              <ul class="list-disc pl-4 space-y-1 text-slate-700">
+                ${(d.required_documents || []).map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+              </ul>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-indigo-100 space-y-2">
+              <div class="font-bold text-emerald-700 uppercase text-[11px]"><i class="fa-solid fa-percent mr-1"></i> Thuế suất & Quy tắc C/O</div>
+              <p class="text-slate-700 leading-relaxed">${escapeHtml(d.tariff_and_co)}</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-indigo-100 space-y-2">
+              <div class="font-bold text-amber-700 uppercase text-[11px]"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Lưu ý đối chiếu bộ chứng từ</div>
+              <ul class="list-disc pl-4 space-y-1 text-slate-700">
+                ${(d.risk_notes || []).map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Tra AI';
+      }
+    }
+
+    function applySuggestedHsToInvoice(hs) {
+      if (!currentDocs.inv) currentDocs.inv = {};
+      currentDocs.inv.hsCode = hs;
+      renderDetailedForms();
+      showToast(`Đã điền mã HS ${hs} vào Commercial Invoice!`, 'success');
+    }
+
+    function renderPublicPolicyTable() {
+      const q = (document.getElementById('filterPolicyInput')?.value || '').toLowerCase();
+      const filtered = policiesList.filter(p =>
+        p.hs_code.toLowerCase().includes(q) ||
+        p.product_name.toLowerCase().includes(q) ||
+        p.required_docs.toLowerCase().includes(q)
+      );
+      document.getElementById('policyCountLabel').textContent = filtered.length;
+      document.getElementById('publicPolicyBody').innerHTML = filtered.map(p => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 font-mono font-bold text-blue-700">${escapeHtml(p.hs_code)}</td>
+          <td class="p-3 font-semibold text-slate-800">${escapeHtml(p.product_name)}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-medium">${escapeHtml(p.direction)}</span></td>
+          <td class="p-3 text-slate-700">${escapeHtml(p.required_docs)}</td>
+          <td class="p-3 text-slate-600">${escapeHtml(p.co_tariff)}</td>
+          <td class="p-3 text-slate-500">${escapeHtml(p.notes)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ================= TAB 5: ADMIN PANEL =================
+    function loginAdmin() { openAdminTab(); }
+    function logoutAdmin() { if (currentRole === 'admin') logoutUser(); }
+
+    async function loadAdminUsers() {
+      if (currentRole !== 'admin') return;
+      const res = await apiFetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'list_users' }) });
+      const json = await res.json();
+      if (!res.ok) { showToast(json.error || 'Không tải được tài khoản.', 'error'); return; }
+      document.getElementById('adminUsersBody').innerHTML = (json.data || []).map(u => `<tr class="border-t"><td class="p-2">${escapeHtml(u.email)}</td><td class="p-2">${u.confirmed ? 'Đã xác minh' : 'Chưa xác minh'}</td><td class="p-2"><select id="role_${u.id}" class="border rounded p-1"><option value="user" ${u.role === 'user' ? 'selected' : ''}>User</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select></td><td class="p-2"><button onclick="saveUserRole('${u.id}')" class="px-2 py-1 rounded bg-blue-600 text-white">Lưu quyền</button></td></tr>`).join('');
+    }
+    async function saveUserRole(userId) {
+      const role = document.getElementById(`role_${userId}`).value;
+      const res = await apiFetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'set_user_role', payload: { userId, role } }) });
+      const json = await res.json();
+      if (!res.ok) { showToast(json.error || 'Không cập nhật được quyền.', 'error'); return; }
+      showToast('Đã cập nhật quyền tài khoản.', 'success');
+      await loadAdminUsers();
+    }
+
+    async function addAdminPolicy() {
+      const hs_code = document.getElementById('admHsCode').value.trim();
+      const product_name = document.getElementById('admProdName').value.trim();
+      const direction = document.getElementById('admDirection').value;
+      const required_docs = document.getElementById('admDocs').value.trim();
+      const co_tariff = document.getElementById('admCoTariff').value.trim();
+      const notes = document.getElementById('admNotes').value.trim();
+
+      if (!hs_code || !product_name || !required_docs) {
+        showToast('Vui lòng nhập đủ Mã HS, Tên mặt hàng và Giấy tờ chuyên ngành.', 'warn');
+        return;
+      }
+
+      const newRow = { id: 'pol_' + Date.now(), hs_code, product_name, direction, required_docs, co_tariff, notes };
+
+      if (isServerConnected) {
+        const res = await apiFetch('/api/data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'upsert_policy', payload: newRow })
+        });
+        if (!res.ok) {
+          const e = await res.json();
+          showToast(e.error || 'Lỗi lưu lên Server', 'error');
+          return;
+        }
+        await initServerData();
+      } else {
+        policiesList.unshift(newRow);
+        localStorage.setItem('SMARTXNK_POLICIES', JSON.stringify(policiesList));
+        renderPublicPolicyTable();
+        renderAdminPolicyTable();
+      }
+
+      ['admHsCode', 'admProdName', 'admDocs', 'admCoTariff', 'admNotes'].forEach(id => document.getElementById(id).value = '');
+      showToast('Đã cập nhật quy tắc mặt hàng vào kho hệ thống!', 'success');
+    }
+
+    async function deleteAdminPolicy(id) {
+      if (isServerConnected) {
+        await apiFetch('/api/data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete_policy', payload: { id } })
+        });
+        await initServerData();
+      } else {
+        policiesList = policiesList.filter(p => p.id !== id);
+        localStorage.setItem('SMARTXNK_POLICIES', JSON.stringify(policiesList));
+        renderPublicPolicyTable();
+        renderAdminPolicyTable();
+      }
+      showToast('Đã xóa quy tắc.', 'info');
+    }
+
+    function renderAdminPolicyTable() {
+      const tbody = document.getElementById('adminPolicyBody');
+      if (!tbody) return;
+      tbody.innerHTML = policiesList.map(p => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 font-mono font-bold text-blue-700">${escapeHtml(p.hs_code)}</td>
+          <td class="p-3 font-semibold text-slate-800">${escapeHtml(p.product_name)}</td>
+          <td class="p-3">${escapeHtml(p.direction)}</td>
+          <td class="p-3 text-slate-700">${escapeHtml(p.required_docs)}</td>
+          <td class="p-3 text-slate-600">${escapeHtml(p.co_tariff)}</td>
+          <td class="p-3 text-slate-500">${escapeHtml(p.notes)}</td>
+          <td class="p-3 text-center">
+            <button onclick="deleteAdminPolicy('${p.id}')" class="text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function downloadPolicyExcelTemplate() {
+      const rows = [
+        ['hs_code', 'product_name', 'direction', 'required_docs', 'co_tariff', 'notes'],
+        ['0901.21.12', 'Cà phê hạt rang Robusta', 'EXPORT', 'Health Certificate (HC), C/O Form D', 'Form D: 0%', 'Khớp số lô PL & HC'],
+        ['1905.31.20', 'Bánh quy bơ đóng hộp', 'IMPORT', 'Tự công bố ATTP, Kiểm tra ATTP, HC', 'Form D: 0%, VAT 8%', 'Ngày cấp HC <= ngày On-board']
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Template_HS_Policy');
+      XLSX.writeFile(wb, 'Mau_Nhap_Danh_Muc_HS_ChinhSach.xlsx');
+    }
+
+    async function handleImportPolicyExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf);
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet);
+
+      if (isServerConnected) {
+        const res = await apiFetch('/api/data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'bulk_upsert_policies', payload: { rows } })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'Lỗi nhập Excel', 'error');
+          return;
+        }
+        await initServerData();
+        showToast(`Đã nạp thành công ${data.count} dòng lên Server!`, 'success');
+      } else {
+        rows.forEach((r, idx) => {
+          if (r.hs_code && r.product_name) {
+            policiesList.unshift({
+              id: 'pol_' + Date.now() + '_' + idx,
+              hs_code: String(r.hs_code), product_name: String(r.product_name),
+              direction: String(r.direction || 'BOTH'), required_docs: String(r.required_docs || ''),
+              co_tariff: String(r.co_tariff || ''), notes: String(r.notes || '')
+            });
+          }
+        });
+        localStorage.setItem('SMARTXNK_POLICIES', JSON.stringify(policiesList));
+        renderPublicPolicyTable();
+        renderAdminPolicyTable();
+        showToast(`Đã nạp ${rows.length} dòng từ Excel!`, 'success');
+      }
+      event.target.value = '';
+    }
+
+    // ================= SHIPMENTS STORAGE =================
+    async function saveCurrentShipment() {
+      const id = currentShipmentId || 'SHP_' + Date.now();
+      currentShipmentId = id;
+      const item = {
+        id,
+        fileNo: document.getElementById('metaFileNo').value || 'IMP-2026',
+        title: document.getElementById('metaTitle').value || 'Lô hàng mới',
+        direction: document.getElementById('metaDirection').value,
+        targetCO: document.getElementById('metaTargetCO').value,
+        docs: JSON.parse(JSON.stringify(currentDocs)),
+        auditResults: JSON.parse(JSON.stringify(auditResults)),
+        updatedAt: new Date().toLocaleString('vi-VN')
+      };
+
+      if (isServerConnected) {
+        const saveRes = await apiFetch('/api/data', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'save_shipment', payload: item })
+        });
+        const saveData = await saveRes.json();
+        if (!saveRes.ok) throw new Error(saveData.error || 'Không lưu được lô hàng.');
+        await initServerData();
+      } else {
+        const idx = shipmentsList.findIndex(x => x.id === id);
+        if (idx >= 0) shipmentsList[idx] = item; else shipmentsList.unshift(item);
+        localStorage.setItem('SMARTXNK_SHIPMENTS', JSON.stringify(shipmentsList));
+        renderShipmentList();
+      }
+      showToast(`Đã lưu lô hàng "${item.fileNo}"!`, 'success');
+    }
+
+    function loadShipment(id) {
+      const item = shipmentsList.find(x => x.id === id);
+      if (!item) return;
+      currentShipmentId = item.id;
+      document.getElementById('metaFileNo').value = item.fileNo;
+      document.getElementById('metaTitle').value = item.title;
+      document.getElementById('metaDirection').value = item.direction;
+      document.getElementById('metaTargetCO').value = item.targetCO;
+      currentDocs = JSON.parse(JSON.stringify(item.docs));
+      auditResults = JSON.parse(JSON.stringify(item.auditResults || []));
+      uploadedFilesInfo = {};
+      renderUploadCards();
+      renderDetailedForms();
+      if (auditResults.length > 0) renderAuditReport();
+      renderShipmentList();
+    }
+
+    async function deleteShipment(event, id) {
+      event.stopPropagation();
+      if (isServerConnected) {
+        await apiFetch('/api/data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete_shipment', payload: { id } })
+        });
+        await initServerData();
+      } else {
+        shipmentsList = shipmentsList.filter(x => x.id !== id);
+        localStorage.setItem('SMARTXNK_SHIPMENTS', JSON.stringify(shipmentsList));
+        renderShipmentList();
+      }
+      if (currentShipmentId === id) currentShipmentId = null;
+      showToast('Đã xóa lô hàng.', 'info');
+    }
+
+    function createNewShipment() {
+      currentShipmentId = null;
+      document.getElementById('metaFileNo').value = 'IMP-2026-' + Math.floor(100 + Math.random() * 900);
+      document.getElementById('metaTitle').value = 'Lô hàng kiểm tra mới';
+      currentDocs = { sale: {}, inv: {}, pl: {}, bl: {}, co: {}, hc: {} };
+      uploadedFilesInfo = {};
+      auditResults = [];
+      document.getElementById('badgeErrorCount').classList.add('hidden');
+      renderUploadCards();
+      renderDetailedForms();
+      renderShipmentList();
+      switchTab(1);
+    }
+
+    function renderShipmentList() {
+      const q = (document.getElementById('searchShipment').value || '').toLowerCase();
+      const list = shipmentsList.filter(x =>
+        x.fileNo.toLowerCase().includes(q) || x.title.toLowerCase().includes(q)
+      );
+      const container = document.getElementById('shipmentList');
+      if (!list.length) {
+        container.innerHTML = `<div class="text-center py-8 px-3 text-slate-400 text-xs">Chưa có lô hàng nào được lưu.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(item => {
+        const errs = (item.auditResults || []).filter(r => r.level === 'CRITICAL').length;
+        return `
+          <div onclick="loadShipment('${item.id}')" class="p-3 rounded-xl border transition cursor-pointer ${item.id === currentShipmentId ? 'bg-blue-50/70 border-blue-300' : 'bg-slate-50/50 border-slate-200 hover:border-blue-200'}">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-slate-800 truncate">${escapeHtml(item.fileNo)}</span>
+              <button onclick="deleteShipment(event, '${item.id}')" class="text-slate-400 hover:text-rose-600 px-1 cursor-pointer"><i class="fa-solid fa-trash-can text-[11px]"></i></button>
+            </div>
+            <p class="text-xs text-slate-600 truncate mt-0.5">${escapeHtml(item.title)}</p>
+            <div class="flex items-center justify-between mt-2 text-[10px]">
+              <span class="text-slate-400">${item.updatedAt}</span>
+              ${errs > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">${errs} lỗi</span>` : `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">Đã lưu</span>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function loadSampleShipment() {
+      currentShipmentId = null;
+      document.getElementById('metaFileNo').value = 'IMP-SG-2026-089';
+      document.getElementById('metaTitle').value = 'Bánh quy bơ & Snack nhập khẩu (Singapore)';
+      document.getElementById('metaDirection').value = 'IMPORT';
+      document.getElementById('metaTargetCO').value = 'Form D';
+      currentDocs = {
+        sale: { docNo: 'SC-2026/089', docDate: '2026-11-01', shipper: 'IRVINS FOODS PTE LTD', consignee: 'IPPG TRAVEL RETAIL CO., LTD', incoterms: 'CIF CAT LAI', currency: 'USD', totalAmount: '25000', tolerance: '5', pol: 'SINGAPORE', pod: 'CAT LAI, VIETNAM' },
+        inv: { docNo: 'INV-88912', docDate: '2026-11-12', shipper: 'IRVINS FOODS PTE LTD', consignee: 'IPPG TRAVEL RETAIL CO., LTD', goodsDesc: 'SALTED EGG POTATO CHIPS & BUTTER COOKIES', hsCode: '1905.31.20', quantity: '1200', unit: 'CTNS', incoterms: 'CIF CAT LAI', totalAmount: '27200' },
+        pl: { docNo: 'PL-88912', docDate: '2026-11-12', shipper: 'IRVINS FOODS PTE LTD', consignee: 'IPPG TRAVEL RETAIL CO., LTD', quantity: '1250', netWeight: '6000', grossWeight: '6850', cbm: '28.5', batchNo: 'LOT-SG2611A', expiryDate: '2027-08-15' },
+        bl: { docNo: 'SINHCM2611904', onBoardDate: '2026-11-15', shipper: 'IRVINS FOODS PTE LTD', consignee: 'IPPG TRAVEL RETAIL CO., LTD', pol: 'SINGAPORE', pod: 'CAT LAI, VIETNAM', quantity: '1250', grossWeight: '6920', containerSeal: 'TRHU4920112 / SL88291' },
+        co: { docNo: 'SG-2026-D-004912', formType: 'Form D', issueDate: '2026-11-21', shipper: 'IRVINS FOODS PTE LTD', consignee: 'IPPG TRAVEL RETAIL CO., LTD', hsCode: '1905.31', originCriterion: 'RVC 45%', grossWeight: '6850', fobValue: '25800', invRef: 'INV-88912 DATED 2026-11-12', thirdParty: 'No', issuedRetroactively: 'No' },
+        hc: { docNo: 'HC-SFA-2026-7712', certType: 'Health Certificate (SFA)', issueDate: '2026-11-18', exporter: 'IRVINS FOODS PTE LTD', importer: 'IPPG TRAVEL RETAIL CO., LTD', goodsDesc: 'SALTED EGG POTATO CHIPS & BUTTER COOKIES', quantity: '6000 KGS', batchNo: 'LOT-SG2611B', prodDate: '2026-11-10', expiryDate: '2027-08-15' }
+      };
+      renderUploadCards();
+      renderDetailedForms();
+      runCrossCheck();
+    }
+
+    // INIT
+    renderUploadCards();
+    renderDetailedForms();
+    bootstrapAuth();
+  </script>
+</body>
+</html>
