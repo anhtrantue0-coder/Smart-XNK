@@ -869,71 +869,123 @@ ${txt.slice(0, 25000)}` });
       const { sale, inv, pl, bl, co, hc } = currentDocs;
       const targetCO = document.getElementById('metaTargetCO').value;
 
-      const shippers = [
-        { doc: 'SALE', val: sale.shipper }, { doc: 'INV', val: inv.shipper },
-        { doc: 'PL', val: pl.shipper }, { doc: 'B/L', val: bl.shipper }, { doc: 'C/O', val: co.shipper }
+      // 1. Đối chiếu Pháp nhân (Tách rõ Shipper giao hàng thực tế và Seller trung gian)
+      const actualShippers = [
+        { doc: 'B/L', val: bl.shipper },
+        { doc: 'C/O', val: co.shipper },
+        { doc: 'HC', val: hc.exporter }
       ].filter(x => x.val && x.val.trim() !== '');
 
-      if (shippers.length >= 2) {
-        const base = normalizeStr(shippers[0].val);
-        const mismatch = shippers.find(s => !normalizeStr(s.val).includes(base.slice(0, 10)) && !base.includes(normalizeStr(s.val).slice(0, 10)));
-        if (mismatch && normalizeStr(co.thirdParty) !== 'yes') {
-          results.push({ level: 'CRITICAL', group: 'Pháp nhân (Shipper)', docs: `${shippers[0].doc} ↔ ${mismatch.doc}`, detail: `Tên Shipper không đồng nhất: "${shippers[0].val}" vs "${mismatch.val}"`, advice: 'Kiểm tra Hóa đơn bên thứ 3 hoặc sửa lỗi đánh máy tên người xuất khẩu.' });
+      if (actualShippers.length >= 2) {
+        const base = normalizeStr(actualShippers[0].val);
+        const mismatch = actualShippers.find(s => !normalizeStr(s.val).includes(base.slice(0, 10)) && !base.includes(normalizeStr(s.val).slice(0, 10)));
+        if (mismatch) {
+          results.push({ level: 'CRITICAL', group: 'Pháp nhân giao hàng (Shipper)', docs: `${actualShippers[0].doc} ↔ ${mismatch.doc}`, detail: `Tên Shipper trên chứng từ vận tải/xuất xứ không khớp: "${actualShippers[0].val}" vs "${mismatch.val}"`, advice: 'Kiểm tra lại thông tin người xuất khẩu trên B/L, C/O và chứng từ chuyên ngành.' });
         } else {
-          results.push({ level: 'OK', group: 'Pháp nhân (Shipper)', docs: shippers.map(s => s.doc).join(', '), detail: `Shipper đồng nhất (${shippers[0].val}).`, advice: 'Đạt chuẩn.' });
+          results.push({ level: 'OK', group: 'Pháp nhân giao hàng (Shipper)', docs: actualShippers.map(s => s.doc).join(', '), detail: `Shipper đồng nhất trên chứng từ vận tải/xuất xứ (${actualShippers[0].val}).`, advice: 'Đạt chuẩn.' });
         }
       }
 
-      const qInv = parseNum(inv.quantity), qPl = parseNum(pl.quantity), qBl = parseNum(bl.quantity);
-      if (qInv !== null && qPl !== null && qInv !== qPl) {
-        results.push({ level: 'CRITICAL', group: 'Số lượng hàng', docs: 'INV ↔ PL', detail: `Lệch số lượng: Invoice (${qInv}) vs Packing List (${qPl}).`, advice: 'Yêu cầu chỉnh lại INV hoặc PL khớp chính xác.' });
-      }
-      if (qPl !== null && qBl !== null && qPl !== qBl) {
-        results.push({ level: 'CRITICAL', group: 'Số kiện vận tải', docs: 'PL ↔ B/L', detail: `Số kiện PL (${qPl}) khác Vận đơn B/L (${qBl}).`, advice: 'Đối chiếu manifest hãng tàu để tu chỉnh B/L.' });
+      if (sale.shipper && bl.shipper) {
+        const sSale = normalizeStr(sale.shipper);
+        const sBl = normalizeStr(bl.shipper);
+        if (!sSale.includes(sBl.slice(0, 10)) && !sBl.includes(sSale.slice(0, 10))) {
+          results.push({ level: 'WARNING', group: 'Giao dịch bên thứ 3 (Seller ↔ Shipper)', docs: 'SALE/INV ↔ B/L', detail: `Người bán trên Hợp đồng/INV (${sale.shipper}) khác Shipper trên B/L (${bl.shipper}).`, advice: 'Xác nhận giao dịch mua bán 3 bên (Third-party) và kiểm tra mục Third Party Invoicing trên C/O nếu có.' });
+        }
       }
 
-      const nwPl = parseNum(pl.netWeight), gwPl = parseNum(pl.grossWeight), gwBl = parseNum(bl.grossWeight), gwCo = parseNum(co.grossWeight);
+      // 2. Đối chiếu Số lượng / Thể tích / Số kiện (So sánh đúng cùng đơn vị đo)
+      const qInv = parseNum(inv.quantity), qPl = parseNum(pl.quantity), qBl = parseNum(bl.quantity), cbmPl = parseNum(pl.cbm);
+      const invUnit = normalizeStr(inv.unit);
+      const isInvVolume = invUnit.includes('cbm') || invUnit.includes('m3');
+
+      if (qInv !== null && isInvVolume && cbmPl !== null) {
+        if (Math.abs(qInv - cbmPl) > 0.05) {
+          results.push({ level: 'CRITICAL', group: 'Thể tích hàng (CBM/M3)', docs: 'INV ↔ PL', detail: `Lệch thể tích: Invoice (${qInv} ${inv.unit}) vs Packing List (${cbmPl} CBM).`, advice: 'Chỉnh lại thể tích trên INV hoặc PL cho khớp chính xác.' });
+        } else {
+          results.push({ level: 'OK', group: 'Thể tích hàng (CBM/M3)', docs: 'INV ↔ PL', detail: `Thể tích đồng nhất (${qInv} ${inv.unit}).`, advice: 'Đạt chuẩn.' });
+        }
+      } else if (qInv !== null && qPl !== null) {
+        if (qInv !== qPl) {
+          results.push({ level: 'CRITICAL', group: 'Số lượng hàng', docs: 'INV ↔ PL', detail: `Lệch số lượng: Invoice (${qInv}) vs Packing List (${qPl}).`, advice: 'Yêu cầu chỉnh lại INV hoặc PL khớp chính xác.' });
+        } else {
+          results.push({ level: 'OK', group: 'Số lượng hàng', docs: 'INV ↔ PL', detail: `Số lượng đồng nhất (${qInv}).`, advice: 'Đạt chuẩn.' });
+        }
+      }
+
+      if (qPl !== null && qBl !== null) {
+        if (qPl !== qBl) {
+          results.push({ level: 'CRITICAL', group: 'Số kiện vận tải', docs: 'PL ↔ B/L', detail: `Số kiện PL (${qPl}) khác Vận đơn B/L (${qBl}).`, advice: 'Đối chiếu manifest hãng tàu để tu chỉnh B/L.' });
+        } else {
+          results.push({ level: 'OK', group: 'Số kiện vận tải', docs: 'PL ↔ B/L', detail: `Số kiện đồng nhất (${qPl} kiện).`, advice: 'Đạt chuẩn.' });
+        }
+      }
+
+      // 3. Đối chiếu Trọng lượng (NW / GW)
+      const nwPl = parseNum(pl.netWeight), gwPl = parseNum(pl.grossWeight), gwBl = parseNum(bl.grossWeight), gwCo = parseNum(co.grossWeight), gwHc = parseNum(hc.quantity);
       if (nwPl !== null && gwPl !== null && nwPl > gwPl) {
         results.push({ level: 'CRITICAL', group: 'Trọng lượng (NW/GW)', docs: 'PL', detail: `Vô lý: Net Weight (${nwPl} kg) > Gross Weight (${gwPl} kg).`, advice: 'Bắt buộc sửa lại Packing List.' });
       }
-      if (gwPl !== null && gwBl !== null && Math.abs(gwPl - gwBl) > 0.5) {
-        results.push({ level: 'CRITICAL', group: 'Trọng lượng (GW)', docs: 'PL ↔ B/L', detail: `Lệch Gross Weight: PL (${gwPl} kg) vs B/L (${gwBl} kg).`, advice: 'Đồng bộ trọng lượng giữa PL và B/L.' });
+      if (gwPl !== null && gwBl !== null) {
+        if (Math.abs(gwPl - gwBl) > 0.5) {
+          results.push({ level: 'CRITICAL', group: 'Trọng lượng (GW)', docs: 'PL ↔ B/L', detail: `Lệch Gross Weight: PL (${gwPl} kg) vs B/L (${gwBl} kg).`, advice: 'Đồng bộ trọng lượng giữa PL và B/L.' });
+        } else {
+          results.push({ level: 'OK', group: 'Trọng lượng (GW)', docs: 'PL ↔ B/L', detail: `Gross Weight đồng nhất (${gwPl} kg).`, advice: 'Đạt chuẩn.' });
+        }
       }
       if (gwPl !== null && gwCo !== null && Math.abs(gwPl - gwCo) > 0.5) {
         results.push({ level: 'WARNING', group: 'Trọng lượng trên C/O', docs: 'PL ↔ C/O', detail: `Trọng lượng C/O (${gwCo} kg) khác GW PL (${gwPl} kg).`, advice: 'Kiểm tra Ô số 9 C/O khai theo NW hay GW.' });
       }
+      if (gwPl !== null && gwHc !== null && Math.abs(gwPl - gwHc) > 0.5) {
+        results.push({ level: 'CRITICAL', group: 'Trọng lượng chuyên ngành', docs: 'PL ↔ HC', detail: `Trọng lượng trên chứng từ chuyên ngành (${gwHc} kg) khác GW PL (${gwPl} kg).`, advice: 'Kiểm tra và đồng bộ trọng lượng trên giấy kiểm dịch/hun trùng.' });
+      }
 
+      // 4. Đối chiếu Trị giá & Dung sai
       const valSale = parseNum(sale.totalAmount), valInv = parseNum(inv.totalAmount), tol = parseNum(sale.tolerance) || 0;
       if (valSale !== null && valInv !== null) {
         const diffPct = Math.abs((valInv - valSale) / valSale) * 100;
         if (diffPct > tol) {
           results.push({ level: 'WARNING', group: 'Trị giá & Dung sai', docs: 'SALE ↔ INV', detail: `Trị giá INV (${valInv}) lệch ${diffPct.toFixed(2)}% so với Hợp đồng (${valSale}), vượt dung sai ${tol}%.`, advice: 'Bổ sung Phụ lục hợp đồng (Addendum).' });
+        } else {
+          results.push({ level: 'OK', group: 'Trị giá & Dung sai', docs: 'SALE ↔ INV', detail: `Trị giá Invoice khớp Hợp đồng (${valInv}).`, advice: 'Đạt chuẩn.' });
         }
       }
 
+      // 5. Đối chiếu Mã HS & C/O
       if (inv.hsCode && co.hsCode) {
         const hsInv6 = String(inv.hsCode).replace(/\D/g, '').slice(0, 6);
         const hsCo6 = String(co.hsCode).replace(/\D/g, '').slice(0, 6);
         if (hsInv6 && hsCo6 && hsInv6 !== hsCo6) {
           results.push({ level: 'CRITICAL', group: 'Mã HS (6 số đầu)', docs: 'INV ↔ C/O', detail: `Lệch HS 6 số: INV (${inv.hsCode}) vs C/O (${co.hsCode}).`, advice: 'Rủi ro bác bỏ C/O rất cao; kiểm tra biểu thuế và xin cấp lại C/O.' });
+        } else {
+          results.push({ level: 'OK', group: 'Mã HS (6 số đầu)', docs: 'INV ↔ C/O', detail: `Mã HS 6 số đồng nhất (${hsInv6}).`, advice: 'Đạt chuẩn.' });
         }
       }
 
-      if (co.formType && !normalizeStr(co.formType).includes(normalizeStr(targetCO).replace('form', ''))) {
+      const coFormNorm = normalizeStr(co.formType);
+      const isNonPrefCO = coFormNorm.includes('certificadodeorigen') || coFormNorm.includes('formb') || coFormNorm.includes('co');
+      if (co.formType && !isNonPrefCO && !coFormNorm.includes(normalizeStr(targetCO).replace('form', ''))) {
         results.push({ level: 'CRITICAL', group: 'Loại Form C/O', docs: 'C/O', detail: `Form C/O thực tế (${co.formType}) khác Form mục tiêu (${targetCO}).`, advice: 'Kiểm tra lại hiệp định FTA áp dụng.' });
       }
       if (bl.onBoardDate && co.issueDate) {
         const diffDays = Math.floor((new Date(co.issueDate) - new Date(bl.onBoardDate)) / 86400000);
         if (diffDays > 3 && normalizeStr(co.issuedRetroactively) !== 'yes') {
-          results.push({ level: 'CRITICAL', group: 'C/O Cấp sau', docs: 'B/L ↔ C/O', detail: `C/O cấp sau ngày tàu chạy ${diffDays} ngày (>3 ngày) nhưng chưa tích "Issued Retroactively".`, advice: 'Yêu cầu tổ chức cấp C/O bổ sung dấu Issued Retroactively.' });
+          results.push({ level: 'WARNING', group: 'Ngày cấp C/O', docs: 'B/L ↔ C/O', detail: `C/O cấp ngày ${co.issueDate}, sau ngày tàu chạy (${bl.onBoardDate}) ${diffDays} ngày.`, advice: 'Nếu dùng C/O ưu đãi FTA cấp sau >3 ngày, cần kiểm tra dấu "Issued Retroactively".' });
+        } else {
+          results.push({ level: 'OK', group: 'Ngày cấp C/O', docs: 'B/L ↔ C/O', detail: `Ngày cấp C/O (${co.issueDate}) hợp lệ so với On-board (${bl.onBoardDate}).`, advice: 'Đạt chuẩn.' });
         }
       }
 
-      if (bl.onBoardDate && hc.issueDate && new Date(hc.issueDate) > new Date(bl.onBoardDate)) {
-        results.push({ level: 'CRITICAL', group: 'Điều kiện chuyên ngành (HC)', docs: 'HC ↔ B/L', detail: `Ngày cấp HC (${hc.issueDate}) muộn hơn ngày On-board B/L (${bl.onBoardDate}).`, advice: 'HC phải cấp trước hoặc bằng ngày tàu chạy.' });
+      // 6. Đối chiếu Điều kiện chuyên ngành (HC / Kiểm dịch / Hun trùng)
+      if (bl.onBoardDate && hc.issueDate) {
+        if (new Date(hc.issueDate) > new Date(bl.onBoardDate)) {
+          results.push({ level: 'CRITICAL', group: 'Điều kiện chuyên ngành (HC)', docs: 'HC ↔ B/L', detail: `Ngày cấp chứng từ chuyên ngành (${hc.issueDate}) muộn hơn ngày On-board B/L (${bl.onBoardDate}).`, advice: 'Chứng từ kiểm dịch/hun trùng phải cấp trước hoặc bằng ngày tàu chạy.' });
+        } else {
+          results.push({ level: 'OK', group: 'Điều kiện chuyên ngành (HC)', docs: 'HC ↔ B/L', detail: `Ngày cấp (${hc.issueDate}) trước/bằng ngày On-board (${bl.onBoardDate}).`, advice: 'Đạt chuẩn.' });
+        }
       }
       if (pl.batchNo && hc.batchNo && normalizeStr(pl.batchNo) !== normalizeStr(hc.batchNo)) {
-        results.push({ level: 'CRITICAL', group: 'Số lô sản xuất', docs: 'PL ↔ HC', detail: `Số lô PL (${pl.batchNo}) khác HC (${hc.batchNo}).`, advice: 'Kiểm tra nhãn thực tế và đồng bộ số lô PL/HC.' });
+        results.push({ level: 'CRITICAL', group: 'Số lô sản xuất', docs: 'PL ↔ HC', detail: `Số lô PL (${pl.batchNo}) khác chứng từ chuyên ngành (${hc.batchNo}).`, advice: 'Kiểm tra nhãn thực tế và đồng bộ số lô PL/HC.' });
       }
 
       if (results.length === 0) {
@@ -944,7 +996,6 @@ ${txt.slice(0, 25000)}` });
       renderAuditReport();
       switchTab(3);
     }
-
     function renderAuditReport() {
       const criticalCount = auditResults.filter(r => r.level === 'CRITICAL').length;
       const warnCount = auditResults.filter(r => r.level === 'WARNING').length;
