@@ -184,6 +184,15 @@
               Chạy Đối Chiếu Ngay
             </button>
           </div>
+          <section class="rounded-2xl border border-blue-200 bg-blue-50/60 p-4 sm:p-5 space-y-3">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div><h4 class="font-bold text-sm text-slate-900"><i class="fa-solid fa-layer-group mr-1.5 text-blue-700"></i>Tải bộ hồ sơ tổng hợp (PDF / nhiều file)</h4><p class="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">Gộp nhiều loại chứng từ trong một PDF hoặc chọn nhiều PDF/ảnh/văn bản. AI tự phân loại trang, điền từng thẻ và đối chiếu cả lô hàng trong một yêu cầu.</p></div>
+              <button id="analyzeBundleBtn" type="button" onclick="analyzeDocumentBundle()" disabled class="shrink-0 rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Phân tích bộ hồ sơ</button>
+            </div>
+            <input id="bundleFilesInput" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv" multiple class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100" onchange="setBundleFiles(event.target.files)" />
+            <p id="bundleFilesSummary" class="text-[11px] text-slate-500">Chưa chọn tệp. Có thể chọn một file PDF đã gộp hoặc nhiều file rời.</p>
+            <div id="bundleClassification" class="hidden rounded-xl border border-blue-100 bg-white px-3 py-2.5 text-xs text-slate-700"></div>
+          </section>
           <div id="uploadGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
         </div>
 
@@ -548,6 +557,7 @@
     let authMode = 'login';
     let passwordRecoveryPending = false;
     let isServerConnected = false;
+    let bundleFiles = [];
 
     async function apiFetch(url, options = {}) {
       const sessionResult = supabaseClient ? await supabaseClient.auth.getSession() : { data: { session: null } };
@@ -822,6 +832,110 @@
       if (!info || info.loading) return;
       info.files.splice(index, 1);
       renderUploadCards();
+    }
+
+    function setBundleFiles(fileList) {
+      bundleFiles = Array.from(fileList || []);
+      const summary = document.getElementById('bundleFilesSummary');
+      const button = document.getElementById('analyzeBundleBtn');
+      document.getElementById('bundleClassification').classList.add('hidden');
+      summary.textContent = bundleFiles.length
+        ? `${bundleFiles.length} tệp đã chọn: ${bundleFiles.map(file => file.name).join(', ')}`
+        : 'Chưa chọn tệp. Có thể chọn một file PDF đã gộp hoặc nhiều file rời.';
+      button.disabled = !bundleFiles.length;
+    }
+
+    function canvasJpegPart(canvas, quality = 0.68) {
+      return canvas.toDataURL('image/jpeg', quality).split(',')[1];
+    }
+
+    async function bundleFileParts(file) {
+      const name = file.name;
+      const isPdf = file.type === 'application/pdf' || name.toLowerCase().endsWith('.pdf');
+      const isImage = file.type.startsWith('image/');
+      const parts = [{ text: `BẮT ĐẦU TỆP: ${name}. Các trang/ảnh tiếp theo thuộc tệp này cho đến nhãn tệp kế tiếp.` }];
+      if (isPdf) {
+        if (!window.pdfjsLib) throw new Error('Không tải được bộ đọc PDF.');
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        if (pdf.numPages > 40) throw new Error(`${name} có ${pdf.numPages} trang; chế độ bộ hồ sơ hỗ trợ tối đa 40 trang mỗi PDF.`);
+        for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+          const page = await pdf.getPage(pageNo);
+          const viewport = page.getViewport({ scale: 1.35 });
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+          parts.push({ text: `Tệp ${name}, trang ${pageNo} / ${pdf.numPages}:` });
+          parts.push({ inline_data: { mime_type: 'image/jpeg', data: canvasJpegPart(canvas) } });
+          canvas.width = 0; canvas.height = 0;
+        }
+      } else if (isImage) {
+        const image = await createImageBitmap(file);
+        const scale = Math.min(1, 1800 / Math.max(image.width, image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        image.close();
+        parts.push({ inline_data: { mime_type: 'image/jpeg', data: canvasJpegPart(canvas) } });
+        canvas.width = 0; canvas.height = 0;
+      } else {
+        parts.push({ text: `Nội dung tệp ${name}:\n${(await file.text()).slice(0, 25000)}` });
+      }
+      return parts;
+    }
+
+    async function analyzeDocumentBundle() {
+      if (!bundleFiles.length) return;
+      const button = document.getElementById('analyzeBundleBtn');
+      button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang đọc và phân tích...';
+      try {
+        const parts = [];
+        for (const file of bundleFiles) parts.push(...await bundleFileParts(file));
+        const requestBody = JSON.stringify({ action: 'extract_bundle', payload: { parts } });
+        if (new TextEncoder().encode(requestBody).length > 4_000_000) throw new Error('Bộ hồ sơ sau khi nén vẫn quá lớn cho một yêu cầu. Hãy chia nhỏ PDF hoặc giảm độ phân giải trước khi tải lên.');
+        const response = await apiFetch('/api/gemini', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: requestBody
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Lỗi kết nối AI Server');
+        const extracted = result.data?.documents || {};
+        const bundleDocs = {};
+        for (const doc of DOC_TYPES) {
+          bundleDocs[doc.key] = extracted[doc.key] && typeof extracted[doc.key] === 'object'
+            ? extracted[doc.key]
+            : {};
+        }
+        currentDocs = bundleDocs;
+        const sections = Array.isArray(result.data?.classified_sections) ? result.data.classified_sections : [];
+        const classification = document.getElementById('bundleClassification');
+        classification.classList.toggle('hidden', !sections.length);
+        classification.textContent = sections.length
+          ? `AI phân loại: ${sections.map(section => {
+            const doc = DOC_TYPES.find(type => type.key === section.doc_type);
+            const pages = Array.isArray(section.pages) && section.pages.length ? `, trang ${section.pages.join(', ')}` : '';
+            return `${doc?.code || 'Không xác định'} — ${section.source_file || 'Bộ hồ sơ'}${pages}`;
+          }).join(' · ')}`
+          : '';
+        auditResults = Array.isArray(result.data?.audit_results) && result.data.audit_results.length
+          ? result.data.audit_results.map(row => ({
+            level: ['OK', 'CRITICAL', 'WARNING'].includes(row.level) ? row.level : 'WARNING',
+            group: String(row.group || 'Đối chiếu bộ hồ sơ'), docs: String(row.docs || 'AI'),
+            detail: String(row.detail || ''), advice: String(row.advice || 'Kiểm tra lại chứng từ gốc.')
+          }))
+          : [];
+        renderUploadCards();
+        renderDetailedForms();
+        if (!auditResults.length) runCrossCheck();
+        else { renderAuditReport(); switchTab(3); }
+        showToast('Đã phân tích bộ hồ sơ trong một yêu cầu. Kiểm tra lại dữ liệu trên từng thẻ chứng từ.', 'success');
+      } catch (err) {
+        showToast(`Không phân tích được bộ hồ sơ: ${err.message}`, 'error');
+      } finally {
+        button.disabled = !bundleFiles.length;
+        button.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Phân tích bộ hồ sơ';
+      }
     }
 
     function renderDetailedForms() {

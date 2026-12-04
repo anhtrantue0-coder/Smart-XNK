@@ -46,6 +46,42 @@ export default async function handler(req, res) {
   }
 
   try {
+    // One-call mode for mixed, multi-document shipment bundles.
+    if (action === 'extract_bundle') {
+      const { parts } = payload;
+      if (!Array.isArray(parts) || !parts.length) {
+        return res.status(400).json({ error: 'Bộ hồ sơ không có nội dung để phân tích.' });
+      }
+      const bundlePrompt = `Bạn là chuyên gia đọc và đối chiếu hồ sơ xuất nhập khẩu tại Việt Nam. Trong cùng bộ hồ sơ có thể có nhiều chứng từ, nhiều trang, trang scan và nhiều loại giấy tờ trộn lẫn. Tự nhận diện từng trang/đoạn thuộc loại nào: sale (Contract/PO), inv (Commercial Invoice), pl (Packing List), bl (Bill of Lading/AWB), co (Certificate of Origin), hc (Health Certificate/giấy phép chuyên ngành). Dựa vào nhãn tên tệp và số trang được cung cấp để ghép các trang cùng chứng từ. Một loại có thể xuất hiện ở nhiều trang; tổng hợp trường dữ liệu tốt nhất từ tất cả trang. Không suy đoán dữ liệu không nhìn thấy.
+
+Trả về duy nhất JSON theo đúng cấu trúc:
+{
+  "classified_sections": [
+    {"doc_type":"sale|inv|pl|bl|co|hc|unknown","source_file":"","pages":[1],"confidence":"high|medium|low"}
+  ],
+  "documents": {
+    "sale": {"docNo":"","docDate":"","shipper":"","consignee":"","incoterms":"","currency":"","totalAmount":"","tolerance":"","pol":"","pod":""},
+    "inv": {"docNo":"","docDate":"","shipper":"","consignee":"","goodsDesc":"","hsCode":"","quantity":"","unit":"","incoterms":"","totalAmount":""},
+    "pl": {"docNo":"","docDate":"","shipper":"","consignee":"","quantity":"","netWeight":"","grossWeight":"","cbm":"","batchNo":"","expiryDate":""},
+    "bl": {"docNo":"","onBoardDate":"","shipper":"","consignee":"","pol":"","pod":"","quantity":"","grossWeight":"","containerSeal":""},
+    "co": {"docNo":"","formType":"","issueDate":"","shipper":"","consignee":"","hsCode":"","originCriterion":"","grossWeight":"","fobValue":"","invRef":"","thirdParty":"","issuedRetroactively":""},
+    "hc": {"docNo":"","certType":"","issueDate":"","exporter":"","importer":"","goodsDesc":"","quantity":"","batchNo":"","prodDate":"","expiryDate":""}
+  },
+  "audit_results": [
+    {"level":"OK|CRITICAL|WARNING","group":"","docs":"","detail":"","advice":""}
+  ]
+}
+
+Trong classified_sections, liệt kê từng phần liên tục của một chứng từ, xác định loại và trang tương ứng; dùng trang theo số ghi ở nhãn đầu vào, không gộp các đoạn khác loại. Nếu không nhận diện chắc chắn, dùng unknown và confidence low. Với documents, luôn trả đủ 6 khóa; trường không có chứng từ hoặc không đọc được để chuỗi rỗng. Ngày dùng YYYY-MM-DD; số tiền/số lượng/trọng lượng chỉ dùng số và dấu thập phân, giữ unit riêng nếu có. Với C/O, đọc kỹ HS code, Form, Third Party Invoicing và Issued Retroactively.
+
+Đối chiếu các dữ liệu nhìn thấy giữa mọi chứng từ: số tham chiếu chứng từ (Invoice/Contract/PO và số Invoice tham chiếu trên C/O), mô tả hàng hóa, mã HS (ưu tiên so 6 số đầu), số lượng/số kiện (chỉ so cùng đơn vị), Net/Gross Weight (lưu ý phân biệt), cảng đi POL và cảng đến POD. Thêm mục đối chiếu cho từng nhóm có đủ dữ liệu. Dùng CRITICAL khi có mâu thuẫn rõ ràng, OK khi khớp rõ ràng, WARNING khi thiếu/không đọc chắc chắn hoặc cần người dùng xác nhận; không kết luận khớp nếu thiếu chứng từ/giá trị so sánh. Nêu tên chứng từ và giá trị đã so trong detail; advice phải ngắn gọn, thực tế. Nếu không có dữ liệu để đối chiếu, trả ít nhất một mục WARNING giải thích còn thiếu gì.`;
+
+      const { data, usedModel } = await callGeminiWithFallback([
+        { role: 'user', parts: [{ text: bundlePrompt }, ...parts] }
+      ], { temperature: 0.1, responseMimeType: 'application/json' });
+      return res.status(200).json({ data, model: usedModel });
+    }
+
     // ================= 1. BÓC TÁCH 6 CHỨNG TỪ XNK =================
     if (action === 'extract_doc') {
       const { docKey, schemaFields, parts } = payload;
