@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SmartXNK Audit Pro v2 - Kiểm Tra Chứng Từ & Tra Cứu Chính Sách XNK</title>
+  <title>Smart XNK v2 - Kiểm Tra Chứng Từ & Tra Cứu Chính Sách XNK</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -27,10 +27,10 @@
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="font-bold text-lg tracking-tight">SmartXNK Audit Pro</h1>
+          <h1 class="font-bold text-lg tracking-tight">Smart XNK</h1>
           <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-medium">Server AI Protected</span>
         </div>
-        <p class="text-xs text-slate-400">Đối chiếu 6 chứng từ • Gợi ý HS Code & Giấy phép chuyên ngành (Gemini AI)</p>
+        <p class="text-xs text-slate-400">Đối chiếu 6 chứng từ • Gợi ý HS Code & Giấy phép chuyên ngành</p>
       </div>
     </div>
 
@@ -60,14 +60,23 @@
   </header>
 
   <!-- AUTHENTICATION GATE -->
-  <section id="authGate" class="fixed inset-0 z-[100] bg-slate-950/95 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-7 space-y-4">
-      <div class="text-center"><div class="w-14 h-14 mx-auto rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl"><i class="fa-solid fa-shield-halved"></i></div><h2 class="font-bold text-xl mt-3">SmartXNK Audit Pro</h2><p class="text-sm text-slate-500">Đăng nhập hoặc tạo tài khoản để tiếp tục</p></div>
-      <div class="grid grid-cols-2 gap-2"><button id="authLoginTab" onclick="setAuthMode('login')" class="py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold">Đăng nhập</button><button id="authSignupTab" onclick="setAuthMode('signup')" class="py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold">Đăng ký</button></div>
-      <label class="block text-xs font-semibold text-slate-600">Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="email@company.com" class="w-full px-3 py-2.5 border rounded-xl text-sm" />
-      <label class="block text-xs font-semibold text-slate-600">Mật khẩu</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Tối thiểu 8 ký tự" class="w-full px-3 py-2.5 border rounded-xl text-sm" />
-      <button id="authSubmit" onclick="submitAuth()" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">Đăng nhập</button>
-      <p id="authMessage" class="text-xs text-slate-500 text-center">Tài khoản mới cần xác minh email trước khi đăng nhập.</p>
+  <section id="authGate" class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-100 p-4 sm:p-6">
+    <div class="w-full max-w-5xl min-h-[560px] overflow-hidden rounded-3xl bg-white shadow-2xl grid md:grid-cols-2">
+      <div class="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-blue-950 via-blue-900 to-blue-700 p-8 sm:p-12 text-white">
+        <div class="absolute -right-24 -top-24 h-72 w-72 rounded-full border border-white/10"></div><div class="absolute -right-12 -top-12 h-48 w-48 rounded-full border border-white/10"></div>
+        <div class="relative"><div class="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-lg font-extrabold tracking-wide shadow-inner">XNK</div><p class="mt-8 text-sm font-semibold uppercase tracking-[0.22em] text-blue-200">Nền tảng nghiệp vụ xuất nhập khẩu</p><h1 class="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Smart XNK</h1><p class="mt-4 max-w-md text-lg font-medium leading-relaxed text-blue-100">Kiểm soát chứng từ. Vững tâm thông quan.</p><p class="mt-5 max-w-md text-sm leading-7 text-blue-100/80">Quản lý hồ sơ lô hàng, đối chiếu dữ liệu chứng từ và tra cứu chính sách xuất nhập khẩu trên cùng một nền tảng.</p></div>
+        <div class="relative mt-10 flex items-center gap-3 text-xs text-blue-100/70"><span class="h-2 w-2 rounded-full bg-sky-300"></span>Quy trình rõ ràng · Dữ liệu tập trung · Sẵn sàng thông quan</div>
+      </div>
+      <div class="flex flex-col justify-center p-7 sm:p-12">
+        <div class="mb-7"><p class="text-sm font-semibold text-blue-700">Chào mừng bạn</p><h2 id="authHeading" class="mt-1 text-2xl font-bold text-slate-900">Đăng nhập tài khoản</h2><p id="authSubheading" class="mt-2 text-sm text-slate-500">Tiếp tục quản lý hồ sơ xuất nhập khẩu của bạn.</p></div>
+        <div class="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1"><button id="authLoginTab" onclick="setAuthMode('login')" class="rounded-lg bg-blue-700 py-2.5 text-sm font-semibold text-white shadow-sm">Đăng nhập</button><button id="authSignupTab" onclick="setAuthMode('signup')" class="rounded-lg py-2.5 text-sm font-semibold text-slate-600">Đăng ký</button></div>
+        <label for="authEmail" class="mb-1.5 block text-sm font-medium text-slate-700">Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="email@company.com" class="mb-4 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
+        <label id="authPasswordLabel" for="authPassword" class="mb-1.5 block text-sm font-medium text-slate-700">Mật khẩu</label><div id="authPasswordWrap" class="relative"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Tối thiểu 8 ký tự" class="w-full rounded-xl border border-slate-300 px-4 py-3 pr-16 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" /><button id="togglePassword" type="button" onclick="togglePasswordVisibility()" aria-label="Hiện mật khẩu" aria-pressed="false" class="absolute inset-y-0 right-3 text-sm font-semibold text-blue-700">Hiện</button></div>
+        <button id="forgotPassword" type="button" onclick="setAuthMode('forgot')" class="mb-5 mt-2 w-full text-right text-sm font-medium text-blue-700 hover:text-blue-900">Quên mật khẩu?</button>
+        <button id="authSubmit" onclick="submitAuth()" class="w-full rounded-xl bg-blue-700 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 transition hover:bg-blue-800">Đăng nhập</button>
+        <p id="authMessage" class="mt-5 min-h-10 text-center text-xs leading-5 text-slate-500">Tài khoản mới cần xác minh email trước khi đăng nhập.</p>
+        <div class="mt-4 flex items-start gap-2 rounded-xl bg-blue-50 p-3 text-xs leading-5 text-blue-900"><i class="fa-regular fa-envelope mt-0.5 text-blue-700"></i><span>Tài khoản mới cần xác minh email. Nếu chưa thấy thư, vui lòng kiểm tra cả mục Spam/Thư rác.</span></div>
+      </div>
     </div>
   </section>
 
@@ -105,7 +114,7 @@
       <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
         <div class="md:col-span-3">
           <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Mã Lô Hàng / File No.</label>
-          <input id="metaFileNo" type="text" value="IMP-2026-001" class="w-full px-3 py-2 text-sm font-semibold border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 bg-slate-50/50" />
+          <input id="metaFileNo" type="text" placeholder="Nhập mã lô hàng" class="w-full px-3 py-2 text-sm font-semibold border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 bg-slate-50/50" />
         </div>
         <div class="md:col-span-4">
           <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Tên Lô Hàng / Mặt Hàng Chính</label>
@@ -149,7 +158,7 @@
             <span id="badgeErrorCount" class="hidden ml-1 px-2 py-0.5 text-[11px] rounded-full bg-red-100 text-red-700 font-bold">0</span>
           </button>
           <button id="tabBtn4" onclick="switchTab(4)" class="px-4 py-3.5 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap cursor-pointer">
-            <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold"><i class="fa-solid fa-sparkles text-[10px]"></i></span>
+            <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-xs flex items-center justify-center font-bold"><i class="fa-solid fa-sparkles text-[10px]"></i></span>
             Tra Cứu HS Code & Chính Sách (AI)
           </button>
           <button id="tabBtn5" onclick="openAdminTab()" class="px-4 py-3.5 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap cursor-pointer">
@@ -163,7 +172,7 @@
           <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-blue-950 text-white rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div class="space-y-1.5">
               <span class="inline-flex items-center gap-1.5 text-[11px] font-medium bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2.5 py-0.5 rounded-full">
-                <i class="fa-solid fa-microchip"></i> Gemini AI Server Proxy (Bảo mật API Key)
+                <i class="fa-solid fa-microchip"></i> Trợ lý AI bảo mật
               </span>
               <h3 class="text-lg font-bold">Tải lên bộ 6 chứng từ XNK để AI tự động đọc & đối chiếu</h3>
               <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
@@ -186,7 +195,7 @@
               Kiểm tra hoặc chỉnh sửa trực tiếp các trường thông tin trước khi chạy đối chiếu hoặc bấm gợi ý HS Code cho mặt hàng.
             </p>
             <div class="flex gap-2">
-              <button onclick="prefillHsLookupFromDocs()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+              <button onclick="prefillHsLookupFromDocs()" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
                 <i class="fa-solid fa-wand-magic-sparkles"></i> Gợi ý HS & Chính sách từ INV
               </button>
               <button onclick="runCrossCheck()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
@@ -206,19 +215,20 @@
               Xuất Báo Cáo Excel (.xlsx)
             </button>
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <h4 class="font-bold text-sm text-slate-800">Chi tiết kết quả kiểm tra chéo & điều kiện chuyên ngành</h4>
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex flex-col gap-3 border-b border-slate-200 bg-gradient-to-r from-blue-50 to-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div><h4 class="font-bold text-sm text-slate-900">Kết quả đối chiếu theo từng hạng mục</h4><p class="mt-1 text-xs text-slate-500">Xem trạng thái, chứng từ liên quan và hướng xử lý cho từng mục.</p></div>
+              <div class="flex flex-wrap gap-2 text-[11px] font-semibold"><span class="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800"><i class="fa-solid fa-check mr-1"></i>Khớp</span><span class="rounded-full bg-rose-100 px-2.5 py-1 text-rose-800"><i class="fa-solid fa-xmark mr-1"></i>Sai lệch</span><span class="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800"><i class="fa-solid fa-magnifying-glass mr-1"></i>Cần kiểm tra</span></div>
               <span id="auditTimestamp" class="text-xs text-slate-400"></span>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr class="bg-slate-100 text-slate-600 uppercase text-[11px] border-b border-slate-200">
-                    <th class="p-3 w-28">Mức độ</th>
+                    <th class="p-3 w-36">Trạng thái</th>
                     <th class="p-3 w-40">Nhóm kiểm tra</th>
                     <th class="p-3 w-44">Chứng từ</th>
-                    <th class="p-3">Mô tả sai lệch & Giá trị đối chiếu</th>
+                    <th class="p-3">Kết quả đối chiếu</th>
                     <th class="p-3 w-64">Khuyến nghị xử lý</th>
                   </tr>
                 </thead>
@@ -230,14 +240,14 @@
 
         <!-- TAB 4: HS CODE & SPECIALIZED POLICY LOOKUP (AI + ADMIN DB) -->
         <div id="tabPanel4" class="hidden p-5 space-y-5">
-          <div class="bg-gradient-to-r from-indigo-950 via-slate-900 to-blue-950 text-white rounded-2xl p-5 space-y-4">
+          <div class="bg-gradient-to-r from-blue-950 via-slate-900 to-blue-950 text-white rounded-2xl p-5 space-y-4">
             <div>
-              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 px-2.5 py-0.5 rounded-full">
-                <i class="fa-solid fa-robot"></i> Gemini AI + Kho Chính Sách Nội Bộ Của Admin
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium bg-blue-500/20 text-blue-300 border border-blue-400/30 px-2.5 py-0.5 rounded-full">
+                <i class="fa-solid fa-robot"></i> Trợ lý AI + Kho Chính Sách Nội Bộ Của Admin
               </span>
               <h3 class="text-lg font-bold mt-1.5">Gợi ý Mã HS Code & Giấy tờ chuyên ngành khi Xuất/Nhập khẩu</h3>
               <p class="text-xs text-slate-300 mt-1">
-                Hệ thống đối chiếu trước với <b>Kho dữ liệu chuẩn do Admin cập nhật</b>, sau đó dùng <b>Gemini AI</b> phân tích chi tiết bộ giấy tờ cần chuẩn bị (HC, PYTO, ATTP, Công bố, C/O...).
+                Hệ thống đối chiếu trước với <b>Kho dữ liệu chuẩn do Admin cập nhật</b>, sau đó dùng <b>trợ lý AI</b> phân tích chi tiết bộ giấy tờ cần chuẩn bị (HC, PYTO, ATTP, Công bố, C/O...).
               </p>
             </div>
 
@@ -261,7 +271,7 @@
                 </select>
               </div>
               <div class="md:col-span-2">
-                <button id="btnLookupHS" onclick="runHsPolicyLookup()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm shadow flex items-center justify-center gap-2 transition cursor-pointer">
+                <button id="btnLookupHS" onclick="runHsPolicyLookup()" class="w-full py-2.5 px-4 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-semibold text-sm shadow flex items-center justify-center gap-2 transition cursor-pointer">
                   <i class="fa-solid fa-magnifying-glass"></i> Tra AI
                 </button>
               </div>
@@ -269,7 +279,7 @@
           </div>
 
           <!-- AI RESULT BOX -->
-          <div id="hsAiResultBox" class="hidden border border-indigo-200 bg-indigo-50/40 rounded-2xl p-5 space-y-4"></div>
+          <div id="hsAiResultBox" class="hidden border border-blue-200 bg-blue-50/40 rounded-2xl p-5 space-y-4"></div>
 
           <!-- ADMIN KNOWLEDGE BASE TABLE (PUBLIC READ) -->
           <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white">
@@ -536,6 +546,7 @@
     let currentUser = null;
     let currentRole = null;
     let authMode = 'login';
+    let passwordRecoveryPending = false;
     let isServerConnected = false;
 
     async function apiFetch(url, options = {}) {
@@ -548,23 +559,53 @@
 
     function setAuthMode(mode) {
       authMode = mode;
-      document.getElementById('authLoginTab').className = mode === 'login' ? 'py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold' : 'py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold';
-      document.getElementById('authSignupTab').className = mode === 'signup' ? 'py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold' : 'py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold';
-      document.getElementById('authSubmit').textContent = mode === 'signup' ? 'Tạo tài khoản' : 'Đăng nhập';
-      document.getElementById('authPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+      const isFormMode = mode === 'login' || mode === 'signup';
+      document.getElementById('authLoginTab').className = mode === 'login' ? 'rounded-lg bg-blue-700 py-2.5 text-sm font-semibold text-white shadow-sm' : 'rounded-lg py-2.5 text-sm font-semibold text-slate-600';
+      document.getElementById('authSignupTab').className = mode === 'signup' ? 'rounded-lg bg-blue-700 py-2.5 text-sm font-semibold text-white shadow-sm' : 'rounded-lg py-2.5 text-sm font-semibold text-slate-600';
+      document.getElementById('authLoginTab').classList.toggle('hidden', !isFormMode);
+      document.getElementById('authSignupTab').classList.toggle('hidden', !isFormMode);
+      document.getElementById('authPasswordLabel').textContent = mode === 'updatePassword' ? 'Mật khẩu mới' : 'Mật khẩu';
+      document.getElementById('authPassword').autocomplete = mode === 'signup' || mode === 'updatePassword' ? 'new-password' : 'current-password';
+      document.getElementById('authPasswordWrap').classList.toggle('hidden', mode === 'forgot');
+      document.getElementById('forgotPassword').classList.toggle('hidden', mode !== 'login');
+      document.getElementById('authHeading').textContent = mode === 'signup' ? 'Tạo tài khoản' : mode === 'forgot' ? 'Đặt lại mật khẩu' : mode === 'updatePassword' ? 'Tạo mật khẩu mới' : 'Đăng nhập tài khoản';
+      document.getElementById('authSubheading').textContent = mode === 'signup' ? 'Tạo tài khoản để bắt đầu quản lý hồ sơ.' : mode === 'forgot' ? 'Nhận đường dẫn bảo mật qua email của bạn.' : mode === 'updatePassword' ? 'Chọn mật khẩu mới để hoàn tất khôi phục.' : 'Tiếp tục quản lý hồ sơ xuất nhập khẩu của bạn.';
+      document.getElementById('authSubmit').textContent = ({ signup: 'Tạo tài khoản', login: 'Đăng nhập', forgot: 'Gửi link đặt lại mật khẩu', updatePassword: 'Lưu mật khẩu mới' })[mode];
+      document.getElementById('authMessage').textContent = mode === 'forgot' ? 'Nhập email để nhận link đặt lại mật khẩu.' : mode === 'updatePassword' ? 'Nhập mật khẩu mới (tối thiểu 8 ký tự).' : '';
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('authPassword');
+      const visible = input.type === 'password';
+      input.type = visible ? 'text' : 'password';
+      document.getElementById('togglePassword').textContent = visible ? 'Ẩn' : 'Hiện';
+      document.getElementById('togglePassword').setAttribute('aria-label', visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+      document.getElementById('togglePassword').setAttribute('aria-pressed', String(visible));
     }
 
     async function submitAuth() {
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
       const message = document.getElementById('authMessage');
-      if (!email || password.length < 8) { message.textContent = 'Vui lòng nhập email hợp lệ và mật khẩu tối thiểu 8 ký tự.'; return; }
+      if (!email) { message.textContent = 'Vui lòng nhập email hợp lệ.'; return; }
+      if (authMode !== 'forgot' && password.length < 8) { message.textContent = 'Mật khẩu cần tối thiểu 8 ký tự.'; return; }
       const button = document.getElementById('authSubmit'); button.disabled = true;
       try {
-        if (authMode === 'signup') {
-          const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } });
+        if (authMode === 'forgot') {
+          const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
           if (error) throw error;
-          message.textContent = data.session ? 'Tạo tài khoản thành công.' : 'Đã gửi email xác minh. Hãy mở email và xác nhận trước khi đăng nhập.';
+          message.textContent = 'Nếu tài khoản tồn tại, link đặt lại mật khẩu đã được gửi. Hãy kiểm tra hộp thư đến và cả mục Spam/Thư rác.';
+        } else if (authMode === 'updatePassword') {
+          const { error } = await supabaseClient.auth.updateUser({ password });
+          if (error) throw error;
+          passwordRecoveryPending = false;
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          setAuthMode('login');
+          message.textContent = 'Đã cập nhật mật khẩu. Bạn có thể đăng nhập bằng mật khẩu mới.';
+        } else if (authMode === 'signup') {
+          const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+          if (error) throw error;
+          message.textContent = data.session ? 'Tạo tài khoản thành công.' : 'Đã gửi email xác minh. Hãy kiểm tra hộp thư đến và cả mục Spam/Thư rác, sau đó mở link để xác nhận trước khi đăng nhập.';
           if (data.session) await finishLogin(data.session);
         } else {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
@@ -607,10 +648,18 @@
         if (!configRes.ok) throw new Error(config.error || 'Chưa cấu hình Supabase Auth.');
         if (!window.supabase?.createClient) throw new Error('Không tải được thư viện Supabase Auth.');
         supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+        passwordRecoveryPending = new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery';
+        if (passwordRecoveryPending) setAuthMode('updatePassword');
         const { data } = await supabaseClient.auth.getSession();
-        if (data.session) await finishLogin(data.session);
-        else document.getElementById('authMessage').textContent = 'Đăng ký mở. Tài khoản mới cần xác minh email trước khi đăng nhập.';
-        supabaseClient.auth.onAuthStateChange((_event, session) => {
+        if (data.session && !passwordRecoveryPending) await finishLogin(data.session);
+        else if (!passwordRecoveryPending) document.getElementById('authMessage').textContent = 'Đăng ký mở. Tài khoản mới cần xác minh email trước khi đăng nhập.';
+        supabaseClient.auth.onAuthStateChange((event, session) => {
+          if (event === 'PASSWORD_RECOVERY') {
+            passwordRecoveryPending = true;
+            setAuthMode('updatePassword');
+            document.getElementById('authGate').classList.remove('hidden');
+            return;
+          }
           if (!session) {
             currentUser = null; currentRole = null; shipmentsList = [];
             document.getElementById('accountLabel').textContent = 'Chưa đăng nhập';
@@ -703,10 +752,13 @@
     function renderUploadCards() {
       const grid = document.getElementById('uploadGrid');
       grid.innerHTML = DOC_TYPES.map(doc => {
-        const info = uploadedFilesInfo[doc.key];
+        const info = uploadedFilesInfo[doc.key] || { files: [], processedFiles: [], loading: false };
+        const files = info.files || [];
+        const processedFiles = info.processedFiles || [];
         const hasData = Object.values(currentDocs[doc.key] || {}).some(v => v && String(v).trim() !== '');
+        const uploadStatus = info.loading ? 'Đang xử lý' : files.length ? 'Có file chờ xử lý' : processedFiles.length ? 'Đã bóc tách' : hasData ? 'Đã có dữ liệu' : 'Chưa tải file';
         return `
-          <div class="border border-slate-200 rounded-2xl p-4 bg-white hover:border-blue-300 transition flex flex-col justify-between gap-3">
+          <div class="border border-slate-200 rounded-2xl p-4 bg-white hover:border-blue-300 transition flex flex-col gap-3">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-${doc.color}-50 text-${doc.color}-600 flex items-center justify-center shrink-0">
@@ -717,25 +769,59 @@
                   <h4 class="font-bold text-sm text-slate-800">${doc.name}</h4>
                 </div>
               </div>
-              <span class="text-[11px] px-2 py-0.5 rounded-full font-medium ${hasData ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
-                ${hasData ? 'Đã có dữ liệu' : 'Chưa tải file'}
+              <span class="text-[11px] px-2 py-0.5 rounded-full font-medium ${files.length || info.loading ? 'bg-blue-50 text-blue-700 border border-blue-200' : hasData ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
+                ${uploadStatus}
               </span>
             </div>
             <p class="text-xs text-slate-500 leading-relaxed">${doc.desc}</p>
-            <div class="pt-1">
-              <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 rounded-xl p-3 cursor-pointer transition text-center">
-                <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv" class="hidden" onchange="handleFileUpload(event, '${doc.key}')" />
-                ${info?.loading
-                  ? `<div class="flex items-center gap-2 text-blue-600 text-xs font-semibold py-1"><i class="fa-solid fa-spinner fa-spin"></i> AI Server đang bóc tách...</div>`
-                  : info?.fileName
-                    ? `<div class="text-xs font-semibold text-slate-700 truncate max-w-full"><i class="fa-solid fa-file-check text-emerald-600 mr-1"></i>${info.fileName}</div><span class="text-[11px] text-blue-600 mt-0.5">Bấm để tải lại file khác</span>`
-                    : `<i class="fa-solid fa-cloud-arrow-up text-slate-400 text-base mb-1"></i><span class="text-xs font-medium text-slate-600">Chọn file PDF / Ảnh chứng từ</span>`
-                }
+            <div class="space-y-2">
+              <input id="upload-${doc.key}" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv" multiple class="hidden" onchange="handleFileUpload(event, '${doc.key}')" />
+              <label for="upload-${doc.key}" ondragover="handleUploadDragOver(event)" ondragleave="handleUploadDragLeave(event)" ondrop="handleUploadDrop(event, '${doc.key}')" class="upload-drop-zone flex min-h-24 flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-3 text-center transition hover:border-blue-400 hover:bg-blue-50/60 cursor-pointer">
+                ${info.loading ? `<div class="flex items-center gap-2 text-blue-700 text-xs font-semibold py-1"><i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý ${files.length || processedFiles.length} file...</div>` : `<i class="fa-solid fa-cloud-arrow-up text-blue-500 text-lg mb-1"></i><span class="text-xs font-semibold text-slate-700">Chọn hoặc kéo thả nhiều file</span><span class="mt-1 text-[10px] text-slate-500">PDF, JPG, PNG, WEBP, TXT, CSV</span>`}
               </label>
+              ${(files.length || processedFiles.length) ? `<ul class="space-y-1.5" aria-label="Danh sách file ${doc.code}">${files.map((file, index) => `<li class="flex min-w-0 items-center gap-2 rounded-lg border border-blue-100 bg-blue-50/60 px-2.5 py-2"><i class="fa-regular fa-file-lines shrink-0 text-blue-600"></i><span class="min-w-0 flex-1 truncate text-xs text-slate-700" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span><span class="shrink-0 text-[10px] text-blue-700">Chờ xử lý</span><button type="button" onclick="removeQueuedFile('${doc.key}', ${index})" ${info.loading ? 'disabled' : ''} aria-label="Xóa ${escapeHtml(file.name)}" class="shrink-0 rounded p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-700 disabled:opacity-40"><i class="fa-solid fa-xmark"></i></button></li>`).join('')}${processedFiles.map(name => `<li class="flex min-w-0 items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50/60 px-2.5 py-2"><i class="fa-solid fa-file-circle-check shrink-0 text-emerald-600"></i><span class="min-w-0 flex-1 truncate text-xs text-slate-700" title="${escapeHtml(name)}">${escapeHtml(name)}</span><span class="shrink-0 text-[10px] text-emerald-700">Đã xử lý</span></li>`).join('')}</ul>` : ''}
+              ${files.length ? `<button type="button" onclick="processDocumentFiles('${doc.key}')" ${info.loading ? 'disabled' : ''} class="w-full rounded-lg bg-blue-700 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60"><i class="fa-solid ${info.loading ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles'} mr-1.5"></i>${info.loading ? 'Đang xử lý...' : `Xử lý ${files.length} file ${doc.code}`}</button>` : ''}
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function handleUploadDragOver(event) {
+      event.preventDefault();
+      event.currentTarget.classList.add('border-blue-500', 'bg-blue-100');
+    }
+
+    function handleUploadDragLeave(event) {
+      event.currentTarget.classList.remove('border-blue-500', 'bg-blue-100');
+    }
+
+    function handleUploadDrop(event, docKey) {
+      event.preventDefault();
+      event.currentTarget.classList.remove('border-blue-500', 'bg-blue-100');
+      addFilesToQueue(docKey, event.dataTransfer.files);
+    }
+
+    function handleFileUpload(event, docKey) {
+      addFilesToQueue(docKey, event.target.files);
+      event.target.value = '';
+    }
+
+    function addFilesToQueue(docKey, fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const info = uploadedFilesInfo[docKey] || { files: [], processedFiles: [], loading: false };
+      if (info.loading) return;
+      info.files = [...(info.files || []), ...files];
+      uploadedFilesInfo[docKey] = info;
+      renderUploadCards();
+    }
+
+    function removeQueuedFile(docKey, index) {
+      const info = uploadedFilesInfo[docKey];
+      if (!info || info.loading) return;
+      info.files.splice(index, 1);
+      renderUploadCards();
     }
 
     function renderDetailedForms() {
@@ -806,49 +892,49 @@
       });
     }
 
-    async function handleFileUpload(event, docKey) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      uploadedFilesInfo[docKey] = { fileName: file.name, loading: true };
+    async function processDocumentFiles(docKey) {
+      const info = uploadedFilesInfo[docKey];
+      if (!info?.files?.length || info.loading) return;
+      const files = [...info.files];
+      const processedFiles = [...(info.processedFiles || [])];
+      info.loading = true;
       renderUploadCards();
 
       try {
-        const parts = [];
-        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-          const pageImages = await pdfToBase64Images(file);
-          pageImages.forEach(img => parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } }));
-        } else if (file.type.startsWith('image/')) {
-          const b64 = await fileToBase64(file);
-          parts.push({ inline_data: { mime_type: file.type, data: b64 } });
-        } else {
-          const txt = await file.text();
-          parts.push({ text: `Nội dung chứng từ:
-${txt.slice(0, 25000)}` });
-        }
-
         const schemaFields = FIELD_SCHEMA[docKey].map(f => `"${f.id}": "${f.label}"`).join(', ');
-        const response = await apiFetch('/api/gemini', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'extract_doc',
-            payload: { docKey, schemaFields, parts }
-          })
-        });
+        for (const file of files) {
+          const parts = [{ text: `Tên file chứng từ: ${file.name}` }];
+          if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+            const pageImages = await pdfToBase64Images(file);
+            pageImages.forEach(img => parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } }));
+          } else if (file.type.startsWith('image/')) {
+            const b64 = await fileToBase64(file);
+            parts.push({ inline_data: { mime_type: file.type, data: b64 } });
+          } else {
+            const txt = await file.text();
+            parts.push({ text: `Nội dung chứng từ:\n${txt.slice(0, 25000)}` });
+          }
 
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Lỗi kết nối AI Server');
-
-        currentDocs[docKey] = { ...currentDocs[docKey], ...result.data };
-        uploadedFilesInfo[docKey] = { fileName: file.name, loading: false };
-        renderUploadCards();
-        renderDetailedForms();
-        showToast(`AI Server đã bóc tách xong ${DOC_TYPES.find(d => d.key === docKey).code}!`, 'success');
+          const response = await apiFetch('/api/gemini', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'extract_doc', payload: { docKey, schemaFields, parts } })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(`${file.name}: ${result.error || 'Lỗi kết nối AI Server'}`);
+          currentDocs[docKey] = { ...currentDocs[docKey], ...result.data };
+          processedFiles.push(file.name);
+          info.files = info.files.filter(queued => queued !== file);
+          renderUploadCards();
+          renderDetailedForms();
+        }
+        showToast(`Đã bóc tách ${files.length} file cho ${DOC_TYPES.find(d => d.key === docKey).code}.`, 'success');
       } catch (err) {
-        uploadedFilesInfo[docKey] = { fileName: file.name, loading: false };
-        renderUploadCards();
         showToast(`Lỗi đọc ${DOC_TYPES.find(d => d.key === docKey).code}: ${err.message}`, 'error');
+      } finally {
+        info.processedFiles = processedFiles;
+        info.loading = false;
+        renderUploadCards();
       }
     }
 
@@ -1009,21 +1095,21 @@ ${txt.slice(0, 25000)}` });
 
       document.getElementById('auditTimestamp').textContent = `Cập nhật: ${new Date().toLocaleString('vi-VN')}`;
       document.getElementById('auditSummaryCards').innerHTML = `
-        <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200"><div class="text-[11px] font-semibold text-rose-600 uppercase">Lỗi nghiêm trọng</div><div class="text-2xl font-bold text-rose-700">${criticalCount}</div></div>
-        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[11px] font-semibold text-amber-600 uppercase">Cảnh báo</div><div class="text-2xl font-bold text-amber-700">${warnCount}</div></div>
+        <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200"><div class="text-[11px] font-semibold text-rose-600 uppercase"><i class="fa-solid fa-xmark mr-1"></i>Sai lệch</div><div class="text-2xl font-bold text-rose-700">${criticalCount}</div></div>
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[11px] font-semibold text-amber-600 uppercase"><i class="fa-solid fa-magnifying-glass mr-1"></i>Cần kiểm tra</div><div class="text-2xl font-bold text-amber-700">${warnCount}</div></div>
         <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] font-semibold text-emerald-600 uppercase">Khớp chuẩn</div><div class="text-2xl font-bold text-emerald-700">${okCount}</div></div>
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-semibold text-slate-500 uppercase">Tổng mục</div><div class="text-2xl font-bold text-slate-800">${auditResults.length}</div></div>
       `;
 
       const levelBadge = {
-        CRITICAL: '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Lỗi nặng</span>',
-        WARNING: '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">Cảnh báo</span>',
-        OK: '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Khớp chuẩn</span>'
+        CRITICAL: '<span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-[11px] font-bold text-rose-800"><i class="fa-solid fa-xmark"></i>Sai lệch</span>',
+        WARNING: '<span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800"><i class="fa-solid fa-magnifying-glass"></i>Cần kiểm tra</span>',
+        OK: '<span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800"><i class="fa-solid fa-check"></i>Khớp</span>'
       };
 
       document.getElementById('auditTableBody').innerHTML = auditResults.map(r => `
-        <tr class="hover:bg-slate-50/80">
-          <td class="p-3 align-top">${levelBadge[r.level]}</td>
+        <tr class="border-b border-slate-100 transition last:border-0 ${r.level === 'CRITICAL' ? 'bg-rose-50/30 hover:bg-rose-50/60' : r.level === 'WARNING' ? 'bg-amber-50/25 hover:bg-amber-50/60' : 'hover:bg-emerald-50/40'}">
+          <td class="p-3 align-top">${levelBadge[r.level] || levelBadge.WARNING}</td>
           <td class="p-3 align-top font-semibold text-slate-800">${escapeHtml(r.group)}</td>
           <td class="p-3 align-top font-mono text-[11px] text-blue-700 font-semibold">${escapeHtml(r.docs)}</td>
           <td class="p-3 align-top text-slate-700">${escapeHtml(r.detail)}</td>
@@ -1043,7 +1129,7 @@ ${txt.slice(0, 25000)}` });
       XLSX.writeFile(wb, `Audit_XNK_${fileNo}.xlsx`);
     }
 
-    // ================= TAB 4: HS CODE & SPECIALIZED POLICY LOOKUP (GEMINI AI) =================
+    // ================= TAB 4: HS CODE & SPECIALIZED POLICY LOOKUP =================
     function prefillHsLookupFromDocs() {
       const desc = currentDocs.inv?.goodsDesc || currentDocs.hc?.goodsDesc || document.getElementById('metaTitle').value || '';
       const hs = currentDocs.inv?.hsCode || currentDocs.co?.hsCode || '';
@@ -1090,29 +1176,29 @@ ${txt.slice(0, 25000)}` });
         const box = document.getElementById('hsAiResultBox');
         box.classList.remove('hidden');
         box.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200 pb-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200 pb-3">
             <div>
-              <span class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full ${d.source_type === 'KHO_ADMIN' ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}">
-                ${d.source_type === 'KHO_ADMIN' ? 'Khớp Kho Chuẩn Của Admin + AI' : 'Gợi ý từ Gemini AI'}
+              <span class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full ${d.source_type === 'KHO_ADMIN' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">
+                ${d.source_type === 'KHO_ADMIN' ? 'Khớp Kho Chuẩn Của Admin + trợ lý AI' : 'Gợi ý từ trợ lý AI'}
               </span>
-              <h4 class="text-base font-bold text-slate-900 mt-1.5">Mã HS gợi ý: <span class="text-indigo-700 font-mono">${escapeHtml(d.suggested_hs)}</span> — ${escapeHtml(d.product_summary)}</h4>
+              <h4 class="text-base font-bold text-slate-900 mt-1.5">Mã HS gợi ý: <span class="text-blue-700 font-mono">${escapeHtml(d.suggested_hs)}</span> — ${escapeHtml(d.product_summary)}</h4>
             </div>
             <button onclick="applySuggestedHsToInvoice('${escapeHtml(d.suggested_hs)}')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
               <i class="fa-solid fa-check mr-1"></i> Áp dụng mã HS này vào Invoice
             </button>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div class="bg-white p-4 rounded-xl border border-indigo-100 space-y-2">
+            <div class="bg-white p-4 rounded-xl border border-blue-100 space-y-2">
               <div class="font-bold text-rose-700 uppercase text-[11px]"><i class="fa-solid fa-file-shield mr-1"></i> Giấy tờ & Điều kiện chuyên ngành</div>
               <ul class="list-disc pl-4 space-y-1 text-slate-700">
                 ${(d.required_documents || []).map(item => `<li>${escapeHtml(item)}</li>`).join('')}
               </ul>
             </div>
-            <div class="bg-white p-4 rounded-xl border border-indigo-100 space-y-2">
+            <div class="bg-white p-4 rounded-xl border border-blue-100 space-y-2">
               <div class="font-bold text-emerald-700 uppercase text-[11px]"><i class="fa-solid fa-percent mr-1"></i> Thuế suất & Quy tắc C/O</div>
               <p class="text-slate-700 leading-relaxed">${escapeHtml(d.tariff_and_co)}</p>
             </div>
-            <div class="bg-white p-4 rounded-xl border border-indigo-100 space-y-2">
+            <div class="bg-white p-4 rounded-xl border border-blue-100 space-y-2">
               <div class="font-bold text-amber-700 uppercase text-[11px]"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Lưu ý đối chiếu bộ chứng từ</div>
               <ul class="list-disc pl-4 space-y-1 text-slate-700">
                 ${(d.risk_notes || []).map(item => `<li>${escapeHtml(item)}</li>`).join('')}
@@ -1369,7 +1455,7 @@ ${txt.slice(0, 25000)}` });
 
     function createNewShipment() {
       currentShipmentId = null;
-      document.getElementById('metaFileNo').value = 'IMP-2026-' + Math.floor(100 + Math.random() * 900);
+      document.getElementById('metaFileNo').value = '';
       document.getElementById('metaTitle').value = 'Lô hàng kiểm tra mới';
       currentDocs = { sale: {}, inv: {}, pl: {}, bl: {}, co: {}, hc: {} };
       uploadedFilesInfo = {};
