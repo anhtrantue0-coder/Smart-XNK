@@ -41,6 +41,10 @@
       </span>
 
       <span id="accountLabel" class="text-xs text-slate-300 px-2">Chưa đăng nhập</span>
+      <button type="button" onclick="openGuideModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white border border-blue-500 transition cursor-pointer" aria-haspopup="dialog" aria-controls="guideModal">
+        <i class="fa-regular fa-circle-question"></i>
+        Hướng dẫn sử dụng
+      </button>
       <button id="logoutButton" onclick="logoutUser()" class="hidden flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer">Đăng xuất</button>
       <button onclick="openAdminTab()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition cursor-pointer">
         <i class="fa-solid fa-user-shield"></i>
@@ -58,6 +62,53 @@
       </button>
     </div>
   </header>
+
+  <!-- USER GUIDE MODAL -->
+  <div id="guideModal" class="hidden fixed inset-0 z-[120] items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="guideTitle" onclick="if(event.target===this) closeGuideModal()">
+    <section class="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-2xl shadow-blue-950/30">
+      <div class="relative overflow-hidden bg-gradient-to-r from-blue-950 via-blue-800 to-blue-600 px-5 py-5 text-white sm:px-7">
+        <div class="absolute -right-8 -top-16 h-48 w-48 rounded-full border border-white/10"></div>
+        <div class="relative flex items-start justify-between gap-4">
+          <div><span class="inline-flex items-center gap-2 rounded-full border border-blue-200/20 bg-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-100"><i class="fa-solid fa-compass"></i> Smart XNK · Trung tâm hướng dẫn</span><h2 id="guideTitle" class="mt-2 text-xl font-bold sm:text-2xl">Làm chủ quy trình XNK trong vài phút</h2><p class="mt-1 text-xs leading-relaxed text-blue-100 sm:text-sm">Từ bộ chứng từ đến báo cáo đối chiếu và tra cứu chính sách.</p></div>
+          <button type="button" onclick="closeGuideModal()" aria-label="Đóng hướng dẫn" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div class="flex overflow-x-auto border-b border-slate-200 bg-blue-50/50 px-3 sm:px-6" role="tablist" aria-label="Các mục hướng dẫn">
+        <button id="guideTab1" type="button" role="tab" aria-selected="true" aria-controls="guidePanel1" onclick="switchGuideTab(1)" class="guide-tab border-b-[3px] border-blue-600 px-3 py-3 text-xs font-bold text-blue-700 sm:px-5 sm:text-sm"><i class="fa-solid fa-list-check mr-1.5"></i>Quy trình 4 bước</button>
+        <button id="guideTab2" type="button" role="tab" aria-selected="false" aria-controls="guidePanel2" onclick="switchGuideTab(2)" class="guide-tab border-b-[3px] border-transparent px-3 py-3 text-xs font-semibold text-slate-500 transition hover:text-blue-700 sm:px-5 sm:text-sm"><i class="fa-solid fa-display mr-1.5"></i>Mô phỏng tương tác</button>
+        <button id="guideTab3" type="button" role="tab" aria-selected="false" aria-controls="guidePanel3" onclick="switchGuideTab(3)" class="guide-tab border-b-[3px] border-transparent px-3 py-3 text-xs font-semibold text-slate-500 transition hover:text-blue-700 sm:px-5 sm:text-sm"><i class="fa-solid fa-file-circle-check mr-1.5"></i>Lưu ý & Quy chuẩn file</button>
+      </div>
+      <div class="custom-scrollbar overflow-y-auto p-4 sm:p-6">
+        <div id="guidePanel1" role="tabpanel" aria-labelledby="guideTab1" class="grid gap-3 sm:grid-cols-2">
+          <article class="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-4"><div class="flex items-start gap-3"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-lg text-white shadow-md shadow-blue-200"><i class="fa-solid fa-shield-halved"></i></span><div><span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Bước 01</span><h3 class="mt-0.5 font-bold text-slate-900">Đăng nhập & Xác thực tài khoản</h3><p class="mt-1.5 text-xs leading-5 text-slate-600">Đăng nhập hoặc đăng ký bằng email. Xác minh email theo hướng dẫn để truy cập không gian làm việc và dữ liệu lô hàng.</p></div></div></article>
+          <article class="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-4"><div class="flex items-start gap-3"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-lg text-white shadow-md shadow-blue-200"><i class="fa-solid fa-file-arrow-up"></i></span><div><span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Bước 02</span><h3 class="mt-0.5 font-bold text-slate-900">Tải lên & Bóc tách bộ 6 chứng từ</h3><p class="mt-1.5 text-xs leading-5 text-slate-600">Tải Commercial Invoice, Packing List, Bill of Lading, Sales Contract, C/O và chứng từ chuyên ngành; kiểm tra lại trường dữ liệu đã nhận dạng.</p></div></div></article>
+          <article class="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-4"><div class="flex items-start gap-3"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-lg text-white shadow-md shadow-indigo-200"><i class="fa-solid fa-scale-balanced"></i></span><div><span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Bước 03</span><h3 class="mt-0.5 font-bold text-slate-900">Đối chiếu chéo sai lệch & Xuất Excel</h3><p class="mt-1.5 text-xs leading-5 text-slate-600">Chạy đối chiếu, xem chứng từ và trường dữ liệu liên quan đến từng cảnh báo, xử lý sai lệch rồi xuất báo cáo Excel.</p></div></div></article>
+          <article class="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-4"><div class="flex items-start gap-3"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-600 text-lg text-white shadow-md shadow-sky-200"><i class="fa-solid fa-magnifying-glass-chart"></i></span><div><span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Bước 04</span><h3 class="mt-0.5 font-bold text-slate-900">Tra cứu Mã HS 8 số 2 chiều & Chính sách chuyên ngành</h3><p class="mt-1.5 text-xs leading-5 text-slate-600">Tra cứu theo mô tả hàng hóa hoặc mã HS, rà soát chiều nhập/xuất, thuế ưu đãi và giấy phép cần thiết.</p></div></div></article>
+          <div class="sm:col-span-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-900"><i class="fa-solid fa-circle-info mr-1.5 text-blue-600"></i>Kết quả bóc tách và gợi ý là thông tin hỗ trợ; hãy đối chiếu với chứng từ gốc và quy định hiện hành trước khi khai báo.</div>
+        </div>
+        <div id="guidePanel2" role="tabpanel" aria-labelledby="guideTab2" class="hidden">
+          <div class="grid gap-4 lg:grid-cols-[1fr_280px]">
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm">
+              <div class="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3"><div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span><span class="text-xs font-bold text-slate-700">Bản xem trước · Lô hàng gỗ dán</span></div><span class="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">DỮ LIỆU MẪU TĨNH</span></div>
+              <div class="p-4 sm:p-5"><div class="grid grid-cols-2 gap-2 sm:grid-cols-4"><div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[10px] text-slate-400">MÃ LÔ</p><p class="mt-1 text-xs font-bold text-slate-800">IMP-WOOD-026</p></div><div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[10px] text-slate-400">MẶT HÀNG</p><p class="mt-1 text-xs font-bold text-slate-800">Plywood</p></div><div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[10px] text-slate-400">MÃ HS</p><p class="mt-1 text-xs font-bold text-blue-700">4412.33.00</p></div><div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[10px] text-slate-400">XUẤT XỨ</p><p class="mt-1 text-xs font-bold text-slate-800">ASEAN · Form D</p></div></div>
+                <div class="mt-4 flex items-center gap-2 overflow-x-auto pb-1"><span class="guide-sim-step rounded-lg bg-blue-700 px-3 py-2 text-[10px] font-bold text-white">1 · Hồ sơ</span><i class="fa-solid fa-chevron-right text-[9px] text-slate-300"></i><span class="guide-sim-step rounded-lg bg-white px-3 py-2 text-[10px] font-semibold text-slate-500">2 · Đối chiếu</span><i class="fa-solid fa-chevron-right text-[9px] text-slate-300"></i><span class="guide-sim-step rounded-lg bg-white px-3 py-2 text-[10px] font-semibold text-slate-500">3 · Xử lý</span></div>
+                <div id="guideSimContent" class="mt-3 min-h-[155px] rounded-xl border border-slate-200 bg-white p-4"></div>
+                <div class="mt-3 flex items-center justify-between"><button type="button" onclick="stepGuideSimulation(-1)" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-700"><i class="fa-solid fa-arrow-left mr-1"></i>Trước</button><span id="guideSimCounter" class="text-[10px] font-medium text-slate-400">Bước 1 / 3</span><button type="button" onclick="stepGuideSimulation(1)" class="rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800">Tiếp theo<i class="fa-solid fa-arrow-right ml-1"></i></button></div>
+              </div>
+            </div>
+            <aside class="rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50 to-white p-4"><h3 class="text-sm font-bold text-slate-800"><i class="fa-solid fa-circle-info mr-1 text-blue-600"></i>Về mô phỏng</h3><p class="mt-2 text-xs leading-5 text-slate-600">Các nút bên dưới chỉ chuyển giữa những trạng thái minh họa. Không tải tệp, không thay đổi hồ sơ hiện tại và không gọi Gemini/API.</p><div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Cảnh báo mẫu: trọng lượng Packing List và Bill of Lading không khớp.</div></aside>
+          </div>
+        </div>
+        <div id="guidePanel3" role="tabpanel" aria-labelledby="guideTab3" class="hidden space-y-3">
+          <article class="rounded-2xl border border-blue-100 bg-blue-50/60 p-4"><h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-file-arrow-up mr-2 text-blue-700"></i>Định dạng và chất lượng file</h3><p class="mt-1.5 text-xs leading-5 text-slate-600">Tải lên PDF, PNG hoặc JPG/JPEG. Trong luồng tải hồ sơ hiện có, hệ thống cũng nhận WEBP và một số định dạng văn bản. Dùng bản quét đủ sáng, thẳng trang, rõ dấu và không bị cắt mất số liệu; PDF nhiều trang nên giữ đúng thứ tự chứng từ.</p></article>
+          <article class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4"><h3 class="text-sm font-bold text-amber-950"><i class="fa-solid fa-triangle-exclamation mr-2 text-amber-600"></i>Cách đọc cảnh báo đối chiếu</h3><p class="mt-1.5 text-xs leading-5 text-amber-900">Mở từng dòng để xem trường dữ liệu, giá trị và chứng từ nguồn. “Sai lệch” báo giá trị khác nhau; “Cần kiểm tra” thường cần xác nhận thủ công hoặc kiểm tra dung sai. Đối chiếu đơn vị, số kiện, trọng lượng tịnh/cả bì và phiên bản chứng từ trước khi sửa dữ liệu.</p></article>
+          <div class="grid gap-3 sm:grid-cols-3"><article class="rounded-xl border border-slate-200 p-4"><div class="flex items-center gap-2 text-sm font-bold text-blue-800"><i class="fa-solid fa-award"></i>C/O Form D</div><p class="mt-2 text-xs leading-5 text-slate-600">Kiểm tra tiêu chí xuất xứ, nước cấp, ngày cấp, hóa đơn tham chiếu, thông tin bên thứ ba và sự phù hợp của HS/mô tả hàng.</p></article><article class="rounded-xl border border-slate-200 p-4"><div class="flex items-center gap-2 text-sm font-bold text-emerald-800"><i class="fa-solid fa-leaf"></i>Phytosanitary</div><p class="mt-2 text-xs leading-5 text-slate-600">Với hàng thực vật/gỗ thuộc diện quản lý, xác nhận yêu cầu kiểm dịch, thông tin lô hàng và chứng thư kiểm dịch thực vật phù hợp.</p></article><article class="rounded-xl border border-slate-200 p-4"><div class="flex items-center gap-2 text-sm font-bold text-amber-800"><i class="fa-solid fa-tree"></i>CITES & gỗ</div><p class="mt-2 text-xs leading-5 text-slate-600">Kiểm tra tên khoa học, loài gỗ, nguồn gốc và phụ lục CITES; xác minh giấy phép/chứng từ liên quan theo từng mặt hàng và tuyến.</p></article></div>
+          <p class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[11px] leading-5 text-slate-500"><i class="fa-solid fa-book-open mr-1 text-blue-600"></i>Danh mục giấy phép và quy định có thể thay đổi theo mã hàng, nguồn gốc và thời điểm. Hãy xác minh với cơ quan/đơn vị chuyên môn trước khi thông quan.</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-5 py-3"><span class="text-[10px] text-slate-400">Smart XNK · Hướng dẫn nhanh</span><button type="button" onclick="closeGuideModal()" class="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-800">Đã hiểu</button></div>
+    </section>
+  </div>
 
   <!-- AUTHENTICATION GATE -->
   <section id="authGate" class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-100 p-4 sm:p-6">
@@ -1627,6 +1678,57 @@
       renderDetailedForms();
       runCrossCheck();
     }
+
+    // ================= USER GUIDE (STATIC FRONTEND DEMO) =================
+    let guideSimulationStep = 0;
+    const guideSimulationViews = [
+      `<div class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700"><i class="fa-solid fa-boxes-stacked"></i></span><div><h4 class="text-xs font-bold text-slate-800">Hồ sơ mẫu đã sẵn sàng</h4><p class="mt-1 text-[11px] leading-5 text-slate-500">Invoice: 500 tấm · Packing List: 12.400 kg · B/L: 12.850 kg</p><p class="mt-2 text-[11px] font-semibold text-blue-700">Plywood · HS 4412.33.00 · C/O Form D</p></div></div>`,
+      `<div class="rounded-xl border border-rose-200 bg-rose-50 p-3"><div class="flex items-start gap-2"><i class="fa-solid fa-triangle-exclamation mt-0.5 text-rose-600"></i><div><h4 class="text-xs font-bold text-rose-800">Sai lệch trọng lượng · Cần xác minh</h4><p class="mt-1 text-[11px] leading-5 text-rose-700">Packing List: <b>12.400 kg</b> · Bill of Lading: <b>12.850 kg</b></p><p class="mt-1 text-[10px] text-rose-600">Chênh lệch 450 kg. Kiểm tra gross/net weight và bản B/L đã phát hành.</p></div></div></div>`,
+      `<div class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700"><i class="fa-solid fa-clipboard-check"></i></span><div><h4 class="text-xs font-bold text-slate-800">Gợi ý thao tác tiếp theo</h4><ul class="mt-1 space-y-1 text-[11px] leading-5 text-slate-600"><li>• Đối chiếu phiếu cân và xác nhận đơn vị kg.</li><li>• Yêu cầu bên liên quan xác nhận nếu số liệu đúng.</li><li>• Lưu kết quả và xuất Excel sau khi xử lý.</li></ul></div></div>`
+    ];
+
+    function openGuideModal() {
+      const modal = document.getElementById('guideModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+      switchGuideTab(1);
+      renderGuideSimulation();
+      modal.querySelector('button[aria-label="Đóng hướng dẫn"]').focus();
+    }
+
+    function closeGuideModal() {
+      const modal = document.getElementById('guideModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function switchGuideTab(tab) {
+      for (let i = 1; i <= 3; i++) {
+        const active = i === tab;
+        document.getElementById(`guideTab${i}`).setAttribute('aria-selected', String(active));
+        document.getElementById(`guideTab${i}`).className = `guide-tab border-b-[3px] px-3 py-3 text-xs sm:px-5 sm:text-sm ${active ? 'border-blue-600 font-bold text-blue-700' : 'border-transparent font-semibold text-slate-500 transition hover:text-blue-700'}`;
+        document.getElementById(`guidePanel${i}`).classList.toggle('hidden', !active);
+      }
+    }
+
+    function renderGuideSimulation() {
+      document.getElementById('guideSimContent').innerHTML = guideSimulationViews[guideSimulationStep];
+      document.getElementById('guideSimCounter').textContent = `Bước ${guideSimulationStep + 1} / ${guideSimulationViews.length}`;
+      document.querySelectorAll('.guide-sim-step').forEach((el, idx) => {
+        el.className = `guide-sim-step rounded-lg px-3 py-2 text-[10px] ${idx === guideSimulationStep ? 'bg-blue-700 font-bold text-white' : idx < guideSimulationStep ? 'bg-blue-100 font-semibold text-blue-700' : 'bg-white font-semibold text-slate-500'}`;
+      });
+    }
+
+    function stepGuideSimulation(direction) {
+      guideSimulationStep = (guideSimulationStep + direction + guideSimulationViews.length) % guideSimulationViews.length;
+      renderGuideSimulation();
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !document.getElementById('guideModal').classList.contains('hidden')) closeGuideModal();
+    });
 
     // INIT
     renderUploadCards();
